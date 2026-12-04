@@ -19,6 +19,7 @@ const PATH_TONE: Record<PathType, string> = {
   reverse_search: "border-sky-400/60 text-sky-300",
   consultation: "border-violet-400/60 text-violet-300",
   digital: "border-emerald-400/60 text-emerald-300",
+  custom: "border-pink-400/60 text-pink-300",
 };
 
 const PAYMENT_DOT: Record<PaymentTone, string> = {

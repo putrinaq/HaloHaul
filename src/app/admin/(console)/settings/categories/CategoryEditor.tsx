@@ -40,6 +40,7 @@ export function CategoryEditor({ data, imageUrls: initialUrls }: { data: Data; i
     name: c.name,
     icon: c.icon,
     fulfilment: c.fulfilment,
+    madeToOrder: c.madeToOrder,
     defaultWeightG: c.defaultParcel.weightG,
     defaultLengthMm: c.defaultParcel.lengthMm,
     defaultWidthMm: c.defaultParcel.widthMm,

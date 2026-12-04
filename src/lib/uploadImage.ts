@@ -11,7 +11,8 @@ export async function uploadImage(
   const presign = await fetch(`${base}/presign`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ contentType: file.type, size: file.size }),
+    // The purpose sets the size limit (designs may be bigger than photos).
+    body: JSON.stringify({ contentType: file.type, size: file.size, ...(extra.purpose ? { purpose: extra.purpose } : {}) }),
   });
   const p = await presign.json();
   if (!presign.ok) throw new Error(p.error ?? "Upload failed");

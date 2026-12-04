@@ -31,6 +31,14 @@ export function thumbKey(key: string): string {
   return key.replace(/\.webp$/, ".thumb.webp");
 }
 
+/**
+ * The full-size, lossless copy kept next to a student's design upload (custom-made
+ * orders), for the maker. Only design uploads have one.
+ */
+export function printKey(key: string): string {
+  return key.replace(/\.webp$/, ".print.png");
+}
+
 /** Any processed image key (student photo or admin image). Callers decide who may see it. */
 export function isImageKey(key: string): boolean {
   return isAdminImageKey(key) || new RegExp(`^photos/[A-Za-z0-9_-]{8,64}/${UUID_RE}\\.webp$`).test(key);

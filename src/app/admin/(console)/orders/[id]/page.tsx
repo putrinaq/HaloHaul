@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { getOrderForAdmin } from "@/server/data/admin";
 import { getSettings } from "@/server/data/catalog";
 import { getCatalog } from "@/server/data/categories";
-import { imageUrlMap } from "@/server/photos";
+import { GET_EXPIRES_S, imageUrlMap, isImageKey, printKey } from "@/server/photos";
 import { requireAdmin } from "@/server/session";
 import { getPhotoStore } from "@/server/storage";
 import { DrawerButton, OverflowMenu, PrimaryAction, Section, WhatsAppButton } from "./OrderControls";
@@ -65,14 +65,21 @@ async function load(id: string) {
     ...detail.options.flatMap((o) => (o.photoKey ? [o.photoKey] : [])),
     ...detail.payments.flatMap((p) => (p.proofPhotoKey ? [p.proofPhotoKey] : [])),
   ];
-  return { detail, catalog, settings, images: await imageUrlMap(store, keys), now: Date.now() };
+  // A custom-made order's designs have a full-size copy for the maker (see uploads.ts).
+  const prints: Record<string, string> =
+    store && order.pathType === "custom"
+      ? Object.fromEntries(
+          await Promise.all(order.referencePhotoKeys.filter(isImageKey).map(async (k) => [k, await store.presignGet(printKey(k), GET_EXPIRES_S)] as const)),
+        )
+      : {};
+  return { detail, catalog, settings, images: await imageUrlMap(store, keys), prints, now: Date.now() };
 }
 
 async function OrderDetail({ params }: { params: PageProps<"/admin/orders/[id]">["params"] }) {
   const { id } = await params;
   const data = await load(id);
   if (!data) notFound();
-  const { detail, catalog, settings, images, now } = data;
+  const { detail, catalog, settings, images, prints, now } = data;
   const { order, customer, action, category } = detail;
   const wait = waiting(detail.waitingSince, new Date(now));
   const ctx = { actor: "admin" as const, shippingMode: order.shippingMode };
@@ -157,7 +164,7 @@ async function OrderDetail({ params }: { params: PageProps<"/admin/orders/[id]">
                 order.remarks ? ["Remarks", <span key="r" className="whitespace-pre-line">{order.remarks}</span>] : null,
               ]}
             />
-            <Photos keys={order.referencePhotoKeys} images={images} label="Reference photo" />
+            <Photos keys={order.referencePhotoKeys} images={images} prints={prints} label={order.pathType === "custom" ? "Design" : "Reference photo"} />
           </Section>
 
           {/* 4. Category details */}
@@ -453,7 +460,18 @@ async function OrderDetail({ params }: { params: PageProps<"/admin/orders/[id]">
   );
 }
 
-function Photos({ keys, images, label }: { keys: string[]; images: Record<string, { full: string; thumb: string }>; label: string }) {
+function Photos({
+  keys,
+  images,
+  prints = {},
+  label,
+}: {
+  keys: string[];
+  images: Record<string, { full: string; thumb: string }>;
+  /** Full-size originals (custom-made designs), to send to the maker. */
+  prints?: Record<string, string>;
+  label: string;
+}) {
   if (keys.length === 0) return null;
   const shown = keys.filter((k) => images[k]);
   if (shown.length === 0) return <p className="mt-3 text-white/50">{keys.length} photo{keys.length === 1 ? "" : "s"} (storage isn&apos;t configured here).</p>;
@@ -465,6 +483,11 @@ function Photos({ keys, images, label }: { keys: string[]; images: Record<string
             {/* eslint-disable-next-line @next/next/no-img-element -- short-lived presigned URL */}
             <img src={images[k].thumb} alt={`${label} ${i + 1}`} className="size-24 rounded-xl border border-white/10 object-cover" />
           </a>
+          {prints[k] ? (
+            <a href={prints[k]} download={`order-design-${i + 1}.png`} target="_blank" rel="noopener noreferrer" className="mt-1 block text-center text-xs text-sky-300 underline underline-offset-2">
+              Full size
+            </a>
+          ) : null}
         </li>
       ))}
     </ul>

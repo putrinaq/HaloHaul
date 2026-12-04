@@ -82,6 +82,29 @@ describe("submitOrder", () => {
     expect(o.restrictedReason).toBe("power bank: Lithium");
   });
 
+  it("stores a custom-made order from the student's design, with no link and no upfront fee", async () => {
+    const r = await submitOrder(
+      db,
+      ALICE,
+      input({
+        pathType: "custom",
+        productUrl: "",
+        itemName: "Stickers of my cat",
+        quantity: 200,
+        category: "custom_stickers",
+        details: { cut: "Circle", size_cm: "5 × 5", finish: "Matte" },
+        variantText: "4 designs, 50 of each",
+        referencePhotoKeys: [ALICE_PHOTO],
+      }),
+      now,
+    );
+    expect(r).toMatchObject({ ok: true });
+    if (!r.ok) return;
+    const [o] = await db.select().from(orders).where(eq(orders.id, r.orderId));
+    expect(o).toMatchObject({ pathType: "custom", productUrl: null, conditionPreference: "new_only", quantity: 200, status: "submitted", referencePhotoKeys: [ALICE_PHOTO] });
+    expect(o.shippingChoiceSnapshot).toMatchObject({ category: "custom_stickers" });
+  });
+
   it("returns field errors and stores nothing when a measurement is missing", async () => {
     const before = (await listOrdersForCustomer(db, ALICE)).length;
     const r = await submitOrder(db, ALICE, input({ details: { chest_cm: 96 } }), now);

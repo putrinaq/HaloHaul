@@ -138,6 +138,7 @@ export const ACTION_FILTERS = [
   { key: "url", label: "URL Submitted" },
   { key: "reverse_search", label: "Reverse Search" },
   { key: "consultation", label: "Consultation" },
+  { key: "custom", label: "Custom-made" },
   { key: "ready_to_consolidate", label: "Ready to Consolidate" },
   { key: "order_submitted", label: "Order Submitted" },
   { key: "qc_review", label: "QC Review" },
@@ -151,7 +152,7 @@ export function isActionFilter(value: unknown): value is ActionFilter {
 }
 
 /**
- * The first three chips split new requests (submitted, or still being sourced)
+ * The first four chips split new requests (submitted, or still being sourced)
  * by path; the rest match a status or the refund flag.
  */
 export function matchesFilter(o: Pick<QueueOrder, "status" | "pathType" | "shippingRefundDue">, filter: ActionFilter): boolean {
@@ -161,6 +162,7 @@ export function matchesFilter(o: Pick<QueueOrder, "status" | "pathType" | "shipp
     case "url":
     case "reverse_search":
     case "consultation":
+    case "custom":
       return (o.status === "submitted" || o.status === "sourcing") && o.pathType === filter;
     case "shipping_refund":
       return o.shippingRefundDue;

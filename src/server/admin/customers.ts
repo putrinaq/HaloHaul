@@ -7,7 +7,7 @@ import { balanceOf } from "../../domain/ledger";
 import { audit } from "../audit";
 import { getCatalog } from "../data/categories";
 import { UserError } from "../errors";
-import { isOwnPhotoKey, thumbKey } from "../photos";
+import { isOwnPhotoKey, printKey, thumbKey } from "../photos";
 import type { ObjectStore } from "../storage";
 import { deleteChatsOf } from "../whatsapp/inbox";
 
@@ -150,6 +150,6 @@ export async function anonymiseCustomer(db: Db, actorId: string, id: string, sto
     return { photos: keys, chatFiles };
   });
   // After the commit: remove their photos and chat files from storage (best effort).
-  if (store) for (const k of photos) await Promise.all([store.delete(k), store.delete(thumbKey(k))]).catch(() => {});
+  if (store) for (const k of photos) await Promise.all([store.delete(k), store.delete(thumbKey(k)), store.delete(printKey(k))]).catch(() => {});
   if (store) for (const k of chatFiles) await store.delete(k).catch(() => {});
 }

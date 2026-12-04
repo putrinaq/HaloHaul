@@ -14,6 +14,8 @@ export interface CategoryInfoValues {
   name: string;
   icon: string;
   fulfilment: CategoryFulfilment;
+  /** Offered under "Custom-made" only, with the student's design images required. */
+  madeToOrder: boolean;
   defaultWeightG: number;
   defaultLengthMm: number;
   defaultWidthMm: number;
@@ -32,6 +34,7 @@ export const blankCategory: CategoryInfoValues = {
   name: "",
   icon: "Package",
   fulfilment: "physical",
+  madeToOrder: false,
   defaultWeightG: 500,
   defaultLengthMm: 300,
   defaultWidthMm: 200,
@@ -158,6 +161,16 @@ export function CategoryInfoForm({
       <Field label="Shipping note shown to students — optional" htmlFor={`${id}-r`} hint="e.g. why only some modes are allowed.">
         <input id={`${id}-r`} value={value.restrictedNote ?? ""} onChange={(e) => set("restrictedNote", e.target.value || null)} className="admin-input" />
       </Field>
+
+      <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-sm">
+        <input type="checkbox" checked={value.madeToOrder} onChange={(e) => set("madeToOrder", e.target.checked)} className="mt-0.5 size-5 accent-sky-500" />
+        <span>
+          Custom-made from the student&apos;s design
+          <span className="block text-xs text-white/45">
+            Shown only under &ldquo;Custom-made&rdquo; on the order form, where the student must upload their design. Full-size copies are kept for the maker.
+          </span>
+        </span>
+      </label>
 
       <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
         <input type="checkbox" checked={value.isActive} onChange={(e) => set("isActive", e.target.checked)} className="size-5 accent-sky-500" />

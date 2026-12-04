@@ -59,6 +59,18 @@ export function StartCards() {
           </Link>
         ))}
       </div>
+      <Link
+        href="/order/new?path=custom"
+        className="group mt-4 flex items-center justify-between gap-4 rounded-2xl border border-white/12 px-6 py-5 transition-colors hover:border-white/30 hover:bg-white/5"
+      >
+        <span>
+          <span className="display block text-2xl text-white">Want it custom-made?</span>
+          <span className="mt-1 block text-sm text-white/70">
+            Your own design on a mousepad, stickers, badges, pins, keychains, cards or a book.
+          </span>
+        </span>
+        <ArrowUpRight className="size-5 shrink-0 transition-transform duration-500 group-hover:rotate-45" aria-hidden />
+      </Link>
     </section>
   );
 }

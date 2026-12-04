@@ -26,6 +26,7 @@ const info = {
   name: "Hats",
   icon: "Package",
   fulfilment: "physical" as const,
+  madeToOrder: false,
   defaultWeightG: 200,
   defaultLengthMm: 300,
   defaultWidthMm: 300,

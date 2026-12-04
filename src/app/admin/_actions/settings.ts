@@ -62,6 +62,7 @@ const infoSchema = z.object({
   name: z.string().trim().min(2, "Add a name").max(60),
   icon: z.string().refine(isCategoryIcon, "Pick an icon"),
   fulfilment: z.enum(CATEGORY_FULFILMENTS),
+  madeToOrder: z.boolean().default(false),
   defaultWeightG: mm,
   defaultLengthMm: mm,
   defaultWidthMm: mm,

@@ -73,6 +73,7 @@ export interface CategoryInfoInput {
   name: string;
   icon: string;
   fulfilment: CategoryFulfilment;
+  madeToOrder: boolean;
   defaultWeightG: number;
   defaultLengthMm: number;
   defaultWidthMm: number;

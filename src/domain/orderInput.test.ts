@@ -163,3 +163,54 @@ describe("validateOrderInput", () => {
     expect(errors({ referencePhotoKeys: Array.from({ length: 7 }, (_, i) => `k${i}`) }).referencePhotoKeys).toMatch(/Up to 6/);
   });
 });
+
+describe("custom-made orders", () => {
+  const PHOTO = "photos/studentUserId01/123e4567-e89b-12d3-a456-426614174000.webp";
+  const custom: OrderFormInput = {
+    ...valid,
+    pathType: "custom",
+    productUrl: "",
+    itemName: "Stickers of my cat",
+    quantity: 200,
+    category: "custom_stickers",
+    details: { cut: "Die-cut (follows the design)", size_cm: "5 × 5", finish: "Matte" },
+    variantText: "4 designs, 50 of each",
+    referencePhotoKeys: [PHOTO],
+  };
+
+  it("takes a design, no link and no condition, and big quantities", () => {
+    const r = validateOrderInput(custom, catalog);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value).toMatchObject({ pathType: "custom", productUrl: null, quantity: 200, conditionPreference: "new_only", category: "custom_stickers", referencePhotoKeys: [PHOTO] });
+  });
+
+  it("needs the design", () => {
+    const r = validateOrderInput({ ...custom, referencePhotoKeys: [] }, catalog);
+    expect(r.ok ? null : r.fieldErrors.referencePhotoKeys).toMatch(/Upload your design/);
+  });
+
+  it("keeps custom products and other categories apart", () => {
+    const linkOrder = validateOrderInput({ ...valid, category: "custom_stickers", details: custom.details }, catalog);
+    expect(linkOrder.ok ? null : linkOrder.fieldErrors.category).toMatch(/Custom-made/);
+    const customTop = validateOrderInput({ ...custom, category: "clothing_top", details: top }, catalog);
+    expect(customTop.ok ? null : customTop.fieldErrors.category).toMatch(/what we should make/);
+  });
+
+  it("only lets custom orders go over 99", () => {
+    expect(errors({ quantity: 100 }).quantity).toMatch(/more than 99/);
+    const r = validateOrderInput({ ...custom, quantity: 5001 }, catalog);
+    expect(r.ok ? null : r.fieldErrors.quantity).toMatch(/5,000/);
+  });
+
+  it("accepts a link to any shop that makes it", () => {
+    const r = validateOrderInput({ ...custom, productUrl: "https://www.etsy.com/listing/123/custom-stickers" }, catalog);
+    expect(r.ok && r.value.productUrl).toBe("https://www.etsy.com/listing/123/custom-stickers");
+  });
+
+  it("asks for the size when it isn't a standard one", () => {
+    const base = { ...custom, category: "custom_mousepad", details: { size: "Other size", thickness: "3 mm" } };
+    expect(validateOrderInput(base, catalog).ok).toBe(false);
+    expect(validateOrderInput({ ...base, details: { ...base.details, custom_size: "70 × 35" } }, catalog).ok).toBe(true);
+  });
+});

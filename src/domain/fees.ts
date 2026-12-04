@@ -16,8 +16,10 @@ export function upfrontFee(
       return { type: "reverse_search_fee", amountSen: settings.fees.reverseSearchFeeSen };
     case "consultation":
       return { type: "consultation_fee", amountSen: settings.fees.consultationFeeSen };
+    // Custom-made is quoted like a link order: nothing to pay until the quote is accepted.
     case "url":
     case "digital":
+    case "custom":
       return null;
   }
 }

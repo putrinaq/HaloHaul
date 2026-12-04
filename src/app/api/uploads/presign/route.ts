@@ -2,9 +2,10 @@ import { z } from "zod";
 import { jsonError, sessionUserId } from "@/server/apiAuth";
 import { LIMITS, rateLimit } from "@/server/rateLimit";
 import { getPhotoStore } from "@/server/storage";
-import { createUploadUrl, UploadError } from "@/server/uploads";
+import { createUploadUrl, STUDENT_UPLOAD_PURPOSES, UploadError } from "@/server/uploads";
 
-const body = z.object({ contentType: z.string().max(100), size: z.number().int() });
+/** `purpose` only sets the size limit here; finalize decides what's kept. */
+const body = z.object({ contentType: z.string().max(100), size: z.number().int(), purpose: z.enum(STUDENT_UPLOAD_PURPOSES).default("reference") });
 
 export async function POST(req: Request) {
   const userId = await sessionUserId(req);

@@ -4,9 +4,10 @@
 export const USER_ROLES = ["student", "admin"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
-export const PATH_TYPES = ["url", "reverse_search", "consultation", "digital"] as const;
+/** `custom`: made to order from the student's own design (mousepads, stickers, badges…). */
+export const PATH_TYPES = ["url", "reverse_search", "consultation", "digital", "custom"] as const;
 /** How a student can start a new order. "digital" above is kept only for orders already placed. */
-export const STUDENT_PATH_TYPES = ["url", "reverse_search", "consultation"] as const;
+export const STUDENT_PATH_TYPES = ["url", "reverse_search", "consultation", "custom"] as const;
 export type StudentPathType = (typeof STUDENT_PATH_TYPES)[number];
 export type PathType = (typeof PATH_TYPES)[number];
 

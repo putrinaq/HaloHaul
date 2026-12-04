@@ -53,10 +53,14 @@ export interface SeedCategory {
   defaultHeightMm: number;
   allowedShippingModes: ShippingMode[];
   restrictedNote?: string;
+  /** Offered only under "Custom-made", with the student's design images required (migration 0013). */
+  madeToOrder?: boolean;
   definition: CategoryDefinitionInput;
 }
 
 const PHYSICAL: ShippingMode[] = ["air", "air_sensitive", "sea", "pdd_direct"];
+/** Printed goods: nothing sensitive, and never a PDD listing. */
+const PRINTED: ShippingMode[] = ["air", "sea"];
 
 const m = (measurementKey: string, extra: { mustExceed?: string } = {}) => ({
   kind: "measurement" as const,
@@ -338,6 +342,230 @@ export const SEED_CATEGORIES: SeedCategory[] = [
       ],
     },
   },
+  // ---- custom-made from the student's design (migration 0013) ----
+  {
+    key: "custom_mousepad",
+    name: "Custom mousepad",
+    aliases: ["mouse pad", "mousemat", "desk mat", "deskmat", "pad tetikus", "鼠标垫"],
+    icon: "Mouse",
+    sortOrder: 200,
+    fulfilment: "physical",
+    madeToOrder: true,
+    defaultWeightG: 450,
+    defaultLengthMm: 420,
+    defaultWidthMm: 110,
+    defaultHeightMm: 110,
+    allowedShippingModes: PRINTED,
+    definition: {
+      option: { label: "Designs and how many of each", required: false, helpText: "e.g. “2 designs, 1 each”." },
+      sections: [
+        {
+          title: "Your mousepad",
+          fields: [
+            { kind: "select", key: "size", label: "Size", options: ["Small (25 × 21 cm)", "Medium (30 × 25 cm)", "Large desk mat (80 × 30 cm)", "XL desk mat (90 × 40 cm)", "Other size"], required: true },
+            { kind: "text", key: "custom_size", label: "Your size (cm)", maxLength: 40, placeholder: "e.g. 70 × 35", required: true, showIf: { field: "size", op: "eq", value: "Other size" } },
+            { kind: "select", key: "thickness", label: "Thickness", options: ["2 mm", "3 mm", "4 mm", "5 mm", "Whatever's standard"], required: true },
+            { kind: "boolean", key: "stitched_edges", label: "Stitched edges", helpText: "Stops the edges fraying." },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    key: "custom_stickers",
+    name: "Custom stickers",
+    aliases: ["sticker", "decal", "label", "pelekat", "贴纸"],
+    icon: "Sticker",
+    sortOrder: 210,
+    fulfilment: "physical",
+    madeToOrder: true,
+    defaultWeightG: 5,
+    defaultLengthMm: 80,
+    defaultWidthMm: 80,
+    defaultHeightMm: 1,
+    allowedShippingModes: PRINTED,
+    definition: {
+      option: { label: "Designs and how many of each", required: false, helpText: "e.g. “5 designs, 20 of each”. The quantity above is the total." },
+      sections: [
+        {
+          title: "Your stickers",
+          fields: [
+            { kind: "select", key: "cut", label: "Cut", options: ["Die-cut (follows the design)", "Kiss-cut on a sheet", "Circle", "Square", "Rectangle"], required: true },
+            { kind: "text", key: "size_cm", label: "Size (cm)", maxLength: 40, placeholder: "e.g. 5 × 5", required: true },
+            { kind: "select", key: "finish", label: "Finish", options: ["Glossy", "Matte", "Holographic", "Clear (see-through)", "Whatever's standard"], required: true },
+            { kind: "boolean", key: "waterproof", label: "Waterproof (vinyl)" },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    key: "custom_badges",
+    name: "Custom button badges",
+    aliases: ["badge", "button", "pinback", "lencana", "徽章", "吧唧"],
+    icon: "Award",
+    sortOrder: 220,
+    fulfilment: "physical",
+    madeToOrder: true,
+    defaultWeightG: 12,
+    defaultLengthMm: 60,
+    defaultWidthMm: 60,
+    defaultHeightMm: 12,
+    allowedShippingModes: PRINTED,
+    definition: {
+      option: { label: "Designs and how many of each", required: false, helpText: "e.g. “4 designs, 10 of each”. The quantity above is the total." },
+      sections: [
+        {
+          title: "Your badges",
+          fields: [
+            { kind: "select", key: "size", label: "Size", options: ["32 mm", "44 mm", "58 mm", "75 mm"], required: true },
+            { kind: "select", key: "back", label: "Back", options: ["Safety pin", "Magnet", "Keychain ring", "Mirror", "Whatever's standard"], required: true },
+            { kind: "select", key: "finish", label: "Finish", options: ["Glossy", "Matte", "Glitter", "Holographic"], required: true },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    key: "custom_enamel_pins",
+    name: "Custom enamel pins",
+    aliases: ["pin", "enamel pin", "lapel pin", "kerongsang", "珐琅徽章"],
+    icon: "Pin",
+    sortOrder: 230,
+    fulfilment: "physical",
+    madeToOrder: true,
+    defaultWeightG: 15,
+    defaultLengthMm: 80,
+    defaultWidthMm: 60,
+    defaultHeightMm: 10,
+    allowedShippingModes: PRINTED,
+    definition: {
+      option: { label: "Designs and how many of each", required: false, helpText: "Pins need a mould per design, so makers usually ask for 50 or more of each." },
+      sections: [
+        {
+          title: "Your pins",
+          fields: [
+            { kind: "select", key: "size", label: "Size (longest side)", options: ["2.5 cm", "3 cm", "4 cm", "5 cm", "Other size"], required: true },
+            { kind: "select", key: "enamel", label: "Enamel", options: ["Soft enamel", "Hard enamel", "Whatever's best value"], required: true },
+            { kind: "select", key: "plating", label: "Metal colour", options: ["Gold", "Silver", "Black", "Rose gold", "Whatever suits the design"], required: true },
+            { kind: "boolean", key: "backing_card", label: "Printed backing card", helpText: "Upload its design too." },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    key: "custom_keychains",
+    name: "Custom keychains",
+    aliases: ["keychain", "keyring", "key chain", "charm", "rantai kunci", "钥匙扣"],
+    icon: "KeyRound",
+    sortOrder: 240,
+    fulfilment: "physical",
+    madeToOrder: true,
+    defaultWeightG: 20,
+    defaultLengthMm: 100,
+    defaultWidthMm: 60,
+    defaultHeightMm: 10,
+    allowedShippingModes: PRINTED,
+    definition: {
+      option: { label: "Designs and how many of each", required: false, helpText: "e.g. “3 designs, 10 of each”. The quantity above is the total." },
+      sections: [
+        {
+          title: "Your keychains",
+          fields: [
+            { kind: "select", key: "material", label: "Material", options: ["Clear acrylic", "Metal with enamel", "Soft PVC rubber", "Wood", "Whatever suits the design"], required: true },
+            { kind: "text", key: "size_cm", label: "Size (cm)", maxLength: 40, placeholder: "e.g. 5 × 6", required: true },
+            { kind: "boolean", key: "double_sided", label: "Printed on both sides", helpText: "Upload the back design too if it's different." },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    key: "custom_cards",
+    name: "Custom cards",
+    aliases: ["photocard", "business card", "postcard", "kad", "卡片", "小卡"],
+    icon: "IdCard",
+    sortOrder: 250,
+    fulfilment: "physical",
+    madeToOrder: true,
+    defaultWeightG: 4,
+    defaultLengthMm: 100,
+    defaultWidthMm: 70,
+    defaultHeightMm: 1,
+    allowedShippingModes: PRINTED,
+    definition: {
+      option: { label: "Designs and how many of each", required: false, helpText: "e.g. “10 designs, 5 of each”. The quantity above is the total." },
+      sections: [
+        {
+          title: "Your cards",
+          fields: [
+            { kind: "select", key: "card_type", label: "Kind of card", options: ["Photocards", "Business cards", "Postcards", "Greeting cards", "Playing or tarot cards", "Something else"], required: true },
+            { kind: "select", key: "size", label: "Size", options: ["Photocard (55 × 85 mm)", "Business card (90 × 54 mm)", "Postcard (A6)", "Other size"], required: true },
+            { kind: "text", key: "custom_size", label: "Your size (mm)", maxLength: 40, placeholder: "e.g. 63 × 88", required: true, showIf: { field: "size", op: "eq", value: "Other size" } },
+            { kind: "select", key: "sides", label: "Printed sides", options: ["Front only", "Front and back"], required: true },
+            { kind: "select", key: "finish", label: "Finish", options: ["Glossy", "Matte", "Holographic", "Whatever's standard"], required: true },
+            { kind: "boolean", key: "rounded_corners", label: "Rounded corners" },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    key: "custom_book",
+    name: "Custom book",
+    aliases: ["photobook", "photo book", "notebook", "journal", "zine", "comic", "buku", "画册", "本子"],
+    icon: "BookOpen",
+    sortOrder: 260,
+    fulfilment: "physical",
+    madeToOrder: true,
+    defaultWeightG: 600,
+    defaultLengthMm: 310,
+    defaultWidthMm: 230,
+    defaultHeightMm: 30,
+    allowedShippingModes: PRINTED,
+    definition: {
+      option: { label: "Anything else about the book", required: false, helpText: "e.g. paper type, binding, or a ribbon bookmark." },
+      sections: [
+        {
+          title: "Your book",
+          fields: [
+            { kind: "select", key: "book_type", label: "Kind of book", options: ["Photo book", "Notebook or journal", "Comic or zine", "Novel or printed book", "Something else"], required: true },
+            { kind: "select", key: "size", label: "Size", options: ["A6", "A5", "B5", "A4", "Square (21 × 21 cm)", "Other size"], required: true },
+            { kind: "text", key: "custom_size", label: "Your size (cm)", maxLength: 40, placeholder: "e.g. 15 × 20", required: true, showIf: { field: "size", op: "eq", value: "Other size" } },
+            { kind: "number", key: "pages", label: "Pages", min: 4, max: 1000, step: 1, required: true, helpText: "Count both sides of each sheet." },
+            { kind: "select", key: "cover", label: "Cover", options: ["Softcover", "Hardcover"], required: true },
+            { kind: "select", key: "inside", label: "Inside pages", options: ["Full colour", "Black and white", "Blank or lined (notebook)"], required: true },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    key: "custom_other",
+    name: "Something else, custom-made",
+    aliases: ["custom", "personalised", "personalized", "print", "tempahan", "定制", "订制"],
+    icon: "Paintbrush",
+    sortOrder: 270,
+    fulfilment: "physical",
+    madeToOrder: true,
+    defaultWeightG: 300,
+    defaultLengthMm: 250,
+    defaultWidthMm: 200,
+    defaultHeightMm: 50,
+    allowedShippingModes: PRINTED,
+    definition: {
+      option: { label: "Designs and how many of each", required: false },
+      sections: [
+        {
+          title: "What should we make?",
+          fields: [
+            { kind: "textarea", key: "description", label: "Description", maxLength: 2000, required: true, helpText: "What it is, the size, material and colours, and anything the maker should know." },
+          ],
+        },
+      ],
+    },
+  },
 ];
 
 /** Measurements every clothing category asks for first (migration 0008 added them). */
@@ -360,6 +588,7 @@ export function seedCatalog(): Catalog {
       icon: c.icon,
       aliases: c.aliases ?? [],
       fulfilment: c.fulfilment,
+      madeToOrder: c.madeToOrder ?? false,
       defaultParcel: { weightG: c.defaultWeightG, lengthMm: c.defaultLengthMm, widthMm: c.defaultWidthMm, heightMm: c.defaultHeightMm },
       allowedShippingModes: c.allowedShippingModes,
       restrictedNote: c.restrictedNote ?? null,

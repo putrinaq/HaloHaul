@@ -24,6 +24,8 @@ export interface CategorySummary {
   /** Lucide icon name. */
   icon: string;
   aliases: string[];
+  /** Made from the student's design: listed only under "Custom-made". */
+  madeToOrder: boolean;
   /** The published version; it changes whenever the admin publishes. */
   versionId: string;
   version: number;
@@ -96,6 +98,7 @@ export function toCategorySummary(c: PublishedCategory, library: readonly Measur
     name: c.name,
     icon: c.icon,
     aliases: c.aliases,
+    madeToOrder: c.madeToOrder,
     versionId: c.versionId,
     version: c.version,
     allowedShippingModes: c.allowedShippingModes,

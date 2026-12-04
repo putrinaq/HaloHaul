@@ -22,6 +22,7 @@ export function toCategoryInfo(c: CategoryRow): CategoryInfo {
     icon: c.icon,
     aliases: c.aliases,
     fulfilment: c.fulfilment,
+    madeToOrder: c.madeToOrder,
     defaultParcel: {
       weightG: c.defaultWeightG,
       lengthMm: c.defaultLengthMm,

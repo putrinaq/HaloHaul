@@ -179,6 +179,14 @@ describe("categories migration", () => {
     expect(await fails(insert("x_cm", "cm", "torso"))).toMatch(/measurement_definitions_group/);
   });
 
+  it("adds the custom-made products, marked made to order (0013)", async () => {
+    const rows = await db.select({ key: schema.categories.key, madeToOrder: schema.categories.madeToOrder }).from(schema.categories);
+    const made = rows.filter((r) => r.madeToOrder).map((r) => r.key).sort();
+    expect(made).toEqual(SEED_CATEGORIES.filter((c) => c.madeToOrder).map((c) => c.key).sort());
+    expect(made).toContain("custom_mousepad");
+    expect(rows.find((r) => r.key === "clothing_top")?.madeToOrder).toBe(false);
+  });
+
   it("gives the seeded categories their search words (0007)", async () => {
     const rows = await db.select({ key: schema.categories.key, aliases: schema.categories.aliases }).from(schema.categories);
     const aliasesOf = Object.fromEntries(rows.map((r) => [r.key, r.aliases]));

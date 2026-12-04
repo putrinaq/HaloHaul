@@ -24,6 +24,11 @@ export const DEFAULT_OPTION_ERROR = "Tell us the colour, size or version (write 
 // the form's field paths, e.g. "productUrl", "details.chest_cm", "contact.phone".
 
 export const MAX_REFERENCE_PHOTOS = 6;
+/** Most items; for more, the student leaves a remark and we quote in bulk. */
+export const MAX_QUANTITY = 99;
+/** Custom-made goods (stickers, cards, badges) are ordered by the hundred. */
+export const MAX_CUSTOM_QUANTITY = 5000;
+const BULK_MESSAGE = "For more than 99, leave a remark and we'll quote in bulk";
 
 export const orderFormSchema = z.object({
   pathType: z.enum(STUDENT_PATH_TYPES, { error: "Choose how you'd like to start" }),
@@ -38,7 +43,7 @@ export const orderFormSchema = z.object({
     .number({ error: "Quantity must be a number" })
     .int("Quantity must be a whole number")
     .min(1, "Quantity must be at least 1")
-    .max(99, "For more than 99, leave a remark and we'll quote in bulk"),
+    .max(MAX_CUSTOM_QUANTITY, `For more than ${MAX_CUSTOM_QUANTITY.toLocaleString("en-MY")}, leave a remark and we'll quote in bulk`),
   category: z.string().min(1, "Choose a category"),
   details: z.record(z.string(), z.unknown()).default({}),
   variantText: z.string().trim().max(200, "Keep the option under 200 characters").default(""),
@@ -143,7 +148,13 @@ export function validateOrderInput(raw: unknown, catalog: Catalog): OrderValidat
     // Only physical categories take new orders.
     if (category?.fulfilment !== "physical") category = null;
     if (!category) add("category", "Choose a category");
+    // Custom-made products only under "Custom-made", and nothing else there.
+    else if (pathType && category.madeToOrder !== (pathType === "custom")) {
+      add("category", category.madeToOrder ? "Start a “Custom-made” order for this" : "Choose what we should make");
+      category = null;
+    }
   }
+  if (pathType !== "custom" && (v.quantity ?? 0) > MAX_QUANTITY) add("quantity", BULK_MESSAGE);
 
   const cat = category
     ? validateCategoryInput(category.definition, catalog.measurements, v.details ?? {}, v.variantText)
@@ -163,7 +174,11 @@ export function validateOrderInput(raw: unknown, catalog: Catalog): OrderValidat
   if (pathType === "reverse_search" && (v.referencePhotoKeys ?? []).length === 0 && !productUrl) {
     add("referencePhotoKeys", "Add at least one photo or screenshot of the item");
   }
-  const needsCondition = pathType === "reverse_search" || pathType === "consultation" || !productUrl;
+  if (pathType === "custom" && (v.referencePhotoKeys ?? []).length === 0) {
+    add("referencePhotoKeys", "Upload your design: the image the maker should print or copy");
+  }
+  // Made to order is always new.
+  const needsCondition = pathType !== "custom" && (pathType === "reverse_search" || pathType === "consultation" || !productUrl);
   if (pathType && needsCondition && !v.conditionPreference) {
     add("conditionPreference", "Tell us whether secondhand is OK");
   }
@@ -204,7 +219,8 @@ export function validateOrderInput(raw: unknown, catalog: Catalog): OrderValidat
       categoryVersionId: category.versionId,
       details: cat.details,
       variantText: v.variantText || null,
-      conditionPreference: v.conditionPreference ?? null,
+      // Made to order is always new (and the database wants a condition when there's no link).
+      conditionPreference: pathType === "custom" ? "new_only" : (v.conditionPreference ?? null),
       shippingMode: v.shippingMode,
       fulfilment: shippable ? v.fulfilment : "campus_pickup",
       domesticFreeShipping: shippable && v.domesticFreeShipping,

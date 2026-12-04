@@ -1,7 +1,18 @@
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { MemoryStore } from "./storage";
-import { createUploadUrl, finalizeUpload, isOwnPhotoKey, ownPhotoUrl, processImage, thumbKey, UPLOAD_MAX_BYTES, UploadError } from "./uploads";
+import {
+  createUploadUrl,
+  DESIGN_MAX_BYTES,
+  finalizeUpload,
+  isOwnPhotoKey,
+  ownPhotoUrl,
+  printKey,
+  processImage,
+  thumbKey,
+  UPLOAD_MAX_BYTES,
+  UploadError,
+} from "./uploads";
 
 const ALICE = "aliceUserId0001";
 const BOB = "bobUserId000002";
@@ -128,5 +139,32 @@ describe("photo access", () => {
   it("processImage rejects GIFs even if bytes decode", async () => {
     const gif = await sharp({ create: { width: 4, height: 4, channels: 3, background: "#fff" } }).gif().toBuffer();
     await expect(processImage(gif)).rejects.toThrow(/JPEG, PNG or WebP/);
+  });
+});
+
+describe("design uploads (custom-made orders)", () => {
+  it("keep a full-size lossless copy for the maker, without EXIF", async () => {
+    const store = new MemoryStore();
+    const big = await sharp({ create: { width: 3000, height: 2000, channels: 3, background: "#3a6" } })
+      .jpeg()
+      .withExif({ IFD0: { ImageDescription: "taken at home" } })
+      .toBuffer();
+    const { key } = await finalizeUpload(store, ALICE, await upload(store, ALICE, big), "design");
+    expect((await sharp((await store.get(key))!).metadata()).width).toBe(1600);
+    const print = await store.get(printKey(key));
+    const meta = await sharp(print!).metadata();
+    expect([meta.format, meta.width, meta.height, meta.exif]).toEqual(["png", 3000, 2000, undefined]);
+  });
+
+  it("don't apply to other uploads", async () => {
+    const store = new MemoryStore();
+    const { key } = await finalizeUpload(store, ALICE, await upload(store, ALICE, await jpegWithExif()));
+    expect(await store.get(printKey(key))).toBeNull();
+  });
+
+  it("may be bigger than photos", async () => {
+    const store = new MemoryStore();
+    await expect(createUploadUrl(store, ALICE, { contentType: "image/png", size: UPLOAD_MAX_BYTES + 1, purpose: "design" })).resolves.toBeTruthy();
+    await expect(createUploadUrl(store, ALICE, { contentType: "image/png", size: DESIGN_MAX_BYTES + 1, purpose: "design" })).rejects.toThrow(/25 MB/);
   });
 });

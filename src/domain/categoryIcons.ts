@@ -25,6 +25,14 @@ export const CATEGORY_ICONS = [
   "Car",
   "Gift",
   "ShoppingBag",
+  // Custom-made products.
+  "Mouse",
+  "Sticker",
+  "Award",
+  "Pin",
+  "KeyRound",
+  "IdCard",
+  "Paintbrush",
 ] as const;
 export type CategoryIcon = (typeof CATEGORY_ICONS)[number];
 

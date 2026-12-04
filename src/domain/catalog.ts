@@ -16,6 +16,8 @@ export interface CategoryInfo {
   /** Other words students search for it by (synonyms, Malay, Chinese). */
   aliases: string[];
   fulfilment: CategoryFulfilment;
+  /** Made from the student's design: only under "Custom-made", which requires design images. */
+  madeToOrder: boolean;
   /** Per-item default parcel used for the shipping estimate. */
   defaultParcel: Parcel;
   allowedShippingModes: ShippingMode[];

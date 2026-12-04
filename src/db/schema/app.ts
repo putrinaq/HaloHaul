@@ -134,6 +134,8 @@ export const categories = pgTable(
     sortOrder: integer().notNull().default(0),
     isActive: boolean().notNull().default(true),
     fulfilment: categoryFulfilment().notNull().default("physical"),
+    /** Made from the student's own design: offered only under "Custom-made", which needs design images. */
+    madeToOrder: boolean().notNull().default(false),
     /** Per-item default parcel for the shipping estimate (grams / millimetres). */
     defaultWeightG: integer().notNull().default(0),
     defaultLengthMm: integer().notNull().default(0),

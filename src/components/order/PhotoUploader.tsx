@@ -17,6 +17,7 @@ export function PhotoUploader({
   enabled,
   invalid,
   describedBy,
+  purpose = "reference",
 }: {
   value: string[];
   onChange: (keys: string[]) => void;
@@ -24,6 +25,8 @@ export function PhotoUploader({
   enabled: boolean;
   invalid?: boolean;
   describedBy?: string;
+  /** "design": a custom-made order's artwork, also kept full size for the maker (and allowed bigger). */
+  purpose?: "reference" | "design";
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [previews, setPreviews] = useState<Record<string, string>>({});
@@ -49,7 +52,7 @@ export function PhotoUploader({
     setBusy((n) => n + chosen.length);
     // In parallel; the photos keep the order they were picked in.
     const results = await Promise.allSettled(
-      chosen.map((file) => uploadImage(file, "/api/uploads").finally(() => setBusy((n) => n - 1))),
+      chosen.map((file) => uploadImage(file, "/api/uploads", { purpose }).finally(() => setBusy((n) => n - 1))),
     );
     const added: string[] = [];
     for (const r of results) {
@@ -103,7 +106,7 @@ export function PhotoUploader({
             )}
           >
             <span className="flex flex-col items-center gap-1 text-xs">
-              <ImagePlus className="size-5" /> {dragging ? "Drop here" : "Add photo"}
+              <ImagePlus className="size-5" /> {dragging ? "Drop here" : purpose === "design" ? "Add design" : "Add photo"}
             </span>
           </button>
         ) : null}
@@ -117,8 +120,9 @@ export function PhotoUploader({
         onChange={(e) => void onFiles([...(e.target.files ?? [])])}
       />
       <p className="text-xs text-muted-foreground">
-        <span className="hidden pointer-fine:inline">Drag photos here or paste a screenshot. </span>
-        JPEG, PNG or WebP, up to 10 MB each. Location data is removed.
+        <span className="hidden pointer-fine:inline">{purpose === "design" ? "Drag files here or paste an image. " : "Drag photos here or paste a screenshot. "}</span>
+        {purpose === "design" ? "JPEG, PNG or WebP, up to 25 MB each." : "JPEG, PNG or WebP, up to 10 MB each."}{" "}
+        Location data is removed.
       </p>
       {error ? (
         <p role="alert" className="text-sm text-destructive">

@@ -19,6 +19,7 @@ export const PATH_LABELS: Record<PathType, string> = {
   reverse_search: "Photo search",
   consultation: "Consultation",
   digital: "Digital",
+  custom: "Custom-made",
 };
 
 export const SHIPPING_MODE_LABELS: Record<ShippingMode, string> = {
@@ -62,6 +63,7 @@ export const ADMIN_PATH_LABELS: Record<PathType, string> = {
   reverse_search: "Reverse Search",
   consultation: "Consultation",
   digital: "Digital",
+  custom: "Custom-made",
 };
 
 /** Student-facing wording for each status. */

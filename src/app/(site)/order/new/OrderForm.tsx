@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Check, Link2, MessageCircleQuestion, ShoppingCart } from "lucide-react";
+import { Camera, Check, Link2, MessageCircleQuestion, Paintbrush, ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -32,7 +32,14 @@ import { coordinationFeeDisplay, deliveryFeeSen, upfrontFee } from "@/domain/fee
 import { PLATFORM_LABELS } from "@/domain/labels";
 import { contentPostNotice, routeForLink, validateLinkFor } from "@/domain/links";
 import { parseFxRate } from "@/domain/money";
-import { DEFAULT_OPTION_LABEL, MAX_REFERENCE_PHOTOS, validateOrderInput, type OrderFormInput } from "@/domain/orderInput";
+import {
+  DEFAULT_OPTION_LABEL,
+  MAX_CUSTOM_QUANTITY,
+  MAX_QUANTITY,
+  MAX_REFERENCE_PHOTOS,
+  validateOrderInput,
+  type OrderFormInput,
+} from "@/domain/orderInput";
 import type { Settings } from "@/domain/settings";
 import { shippingOptions } from "@/domain/shippingOptions";
 import { fmtDate, fmtDays, formatMyr } from "@/lib/format";
@@ -56,6 +63,7 @@ const PATHS: Array<{ value: StudentPathType; title: string; body: string; icon: 
   { value: "url", title: "I have a link", body: "A product page on a supported platform.", icon: Link2 },
   { value: "reverse_search", title: "I have a photo", body: "A screenshot, or a link from any website. We find it.", icon: Camera },
   { value: "consultation", title: "I'm not sure", body: "Tell us what you need and your budget.", icon: MessageCircleQuestion },
+  { value: "custom", title: "Custom-made", body: "Your own design on a mousepad, stickers, badges, pins, keychains, cards or a book.", icon: Paintbrush },
 ];
 
 const CONDITIONS: Array<{ value: ConditionPreference; label: string }> = [
@@ -158,6 +166,10 @@ export function OrderForm(props: OrderFormProps) {
   // Categories come from the API: the list for the search box, then the
   // chosen category's form (fields, measurement limits, help pictures).
   const categoryList = useCategoryList();
+  // Custom-made products are listed only under "Custom-made", and only they are.
+  const custom = pathType === "custom";
+  const pathCategories = useMemo(() => categoryList.data?.filter((c) => c.madeToOrder === custom) ?? null, [categoryList.data, custom]);
+  const maxQuantity = custom ? MAX_CUSTOM_QUANTITY : MAX_QUANTITY;
   const categoryForm = useCategoryDetail(categoryKey ?? "");
   const catalog = useMemo(() => catalogOf(categoryForm.data), [categoryForm.data]);
   useLayoutEffect(() => {
@@ -178,7 +190,7 @@ export function OrderForm(props: OrderFormProps) {
 
   const options = useMemo(() => {
     if (!category) return [];
-    const qty = Math.min(99, Math.max(1, Number(quantity) || 1));
+    const qty = Math.min(maxQuantity, Math.max(1, Number(quantity) || 1));
     const cutoffs = Object.fromEntries(Object.entries(props.nextCutoffs).map(([m, iso]) => [m, new Date(iso!)]));
     return shippingOptions({
       platform,
@@ -190,7 +202,7 @@ export function OrderForm(props: OrderFormProps) {
       nextCutoffs: cutoffs,
       now: new Date(nowMs),
     });
-  }, [category, quantity, platform, effectivePath, settings, props.nextCutoffs, nowMs]);
+  }, [category, quantity, maxQuantity, platform, effectivePath, settings, props.nextCutoffs, nowMs]);
 
   const cheapest = options.length > 1 ? Math.min(...options.map((o) => o.maxSen)) : null;
   const fastest = options.length > 1 ? Math.min(...options.map((o) => o.etaDaysMax ?? Infinity)) : null;
@@ -369,7 +381,9 @@ export function OrderForm(props: OrderFormProps) {
               ? "The product"
               : pathType === "reverse_search"
                 ? "What you saw"
-                : "What you need"}
+                : custom
+                  ? "What we're making"
+                  : "What you need"}
           </h2>
 
           {pathType === "consultation" ? (
@@ -390,7 +404,9 @@ export function OrderForm(props: OrderFormProps) {
                 ? "Product link"
                 : pathType === "reverse_search"
                   ? "Link to where you saw it (any website) — optional"
-                  : "Link — optional"
+                  : custom
+                    ? "Link to a shop that makes it — optional"
+                    : "Link — optional"
             }
             id="productUrl"
             error={err("productUrl")}
@@ -400,7 +416,7 @@ export function OrderForm(props: OrderFormProps) {
               id="productUrl"
               inputMode="url"
               autoComplete="off"
-              placeholder={pathType === "url" ? "https://item.taobao.com/…" : "https://www.pinterest.com/pin/…"}
+              placeholder={pathType === "url" || custom ? "https://item.taobao.com/…" : "https://www.pinterest.com/pin/…"}
               className="h-11"
               aria-invalid={err("productUrl") ? true : undefined}
               {...register("productUrl")}
@@ -418,27 +434,33 @@ export function OrderForm(props: OrderFormProps) {
           ) : null}
 
           <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
-            <Field label={pathType === "consultation" ? "Short title" : "What is it?"} id="itemName" error={err("itemName")}>
+            <Field label={pathType === "consultation" ? "Short title" : custom ? "What should we make?" : "What is it?"} id="itemName" error={err("itemName")}>
               <Input
                 id="itemName"
-                placeholder="e.g. Canvas sneakers"
+                placeholder={custom ? "e.g. Stickers of my cat" : "e.g. Canvas sneakers"}
                 className="h-11"
                 aria-invalid={err("itemName") ? true : undefined}
                 {...register("itemName")}
               />
             </Field>
             <Field label="Quantity" id="quantity" error={err("quantity")}>
-              <Input id="quantity" type="number" inputMode="numeric" min={1} max={99} className="h-11" {...register("quantity")} />
+              <Input id="quantity" type="number" inputMode="numeric" min={1} max={maxQuantity} className="h-11" {...register("quantity")} />
             </Field>
           </div>
 
           {effectivePath !== "url" ? (
             <Field
-              label={effectivePath === "reverse_search" ? "Photos or screenshots" : "Photos — optional"}
+              label={effectivePath === "reverse_search" ? "Photos or screenshots" : custom ? "Your design" : "Photos — optional"}
               id="photos"
               error={err("referencePhotoKeys")}
+              hint={
+                custom
+                  ? "Front, back and any extra designs. Use the biggest file you have (PNG is sharpest): the maker gets it at full size."
+                  : undefined
+              }
             >
               <PhotoUploader
+                purpose={custom ? "design" : "reference"}
                 value={photos ?? []}
                 onChange={(keys) => setValue("referencePhotoKeys", keys, { shouldValidate: true })}
                 max={MAX_REFERENCE_PHOTOS}
@@ -466,19 +488,21 @@ export function OrderForm(props: OrderFormProps) {
             </fieldset>
           ) : null}
 
-          <label className="flex items-start gap-3 text-sm">
-            <Checkbox
-              checked={Boolean(freeShip)}
-              onCheckedChange={(v) => setValue("domesticFreeShipping", v === true)}
-              className="mt-0.5"
-            />
-            <span>
-              The listing says free shipping (包邮)
-              <span className="block text-xs text-muted-foreground">
-                That only covers delivery inside China. International shipping to Malaysia still applies.
+          {custom && !link?.ok ? null : (
+            <label className="flex items-start gap-3 text-sm">
+              <Checkbox
+                checked={Boolean(freeShip)}
+                onCheckedChange={(v) => setValue("domesticFreeShipping", v === true)}
+                className="mt-0.5"
+              />
+              <span>
+                The listing says free shipping (包邮)
+                <span className="block text-xs text-muted-foreground">
+                  That only covers delivery inside China. International shipping to Malaysia still applies.
+                </span>
               </span>
-            </span>
-          </label>
+            </label>
+          )}
         </section>
       ) : null}
 
@@ -486,17 +510,17 @@ export function OrderForm(props: OrderFormProps) {
       {step === 2 ? (
         <section className="space-y-6">
           <h2 className="display text-3xl">Details</h2>
-          <Field label="Category" id="category" error={err("category")}>
+          <Field label={custom ? "What kind of item?" : "Category"} id="category" error={err("category")}>
             <CategoryCombobox
               id="category"
               value={categoryKey ?? ""}
               onChange={chooseCategory}
-              categories={categoryList.data}
+              categories={pathCategories}
               loading={categoryList.status === "loading"}
               error={categoryList.error}
               onRetry={categoryList.retry}
               invalid={Boolean(err("category"))}
-              fallbackKey="other"
+              fallbackKey={custom ? "custom_other" : "other"}
               onHighlight={prefetchCategoryDetail}
             />
           </Field>
@@ -573,7 +597,12 @@ export function OrderForm(props: OrderFormProps) {
 
           {pathType !== "consultation" ? (
             <Field label="Anything else? — optional" id="remarks2" error={err("remarks")}>
-              <Textarea id="remarks2" rows={3} placeholder="Notes for us or the seller." {...register("remarks")} />
+              <Textarea
+                id="remarks2"
+                rows={3}
+                placeholder={custom ? "e.g. colours to match, text to add, or a date you need it by." : "Notes for us or the seller."}
+                {...register("remarks")}
+              />
             </Field>
           ) : null}
         </section>
