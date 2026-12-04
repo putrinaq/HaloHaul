@@ -16,8 +16,9 @@ import { getSessionUser } from "@/server/session";
 import { getPhotoStore } from "@/server/storage";
 import { GET_EXPIRES_S, isAdminImageKey, ownPhotoUrl, thumbKey } from "@/server/photos";
 import { needsUpfrontFee } from "@/domain/adminQueue";
-import type { PaymentPurpose } from "@/domain/enums";
 import { upfrontFee } from "@/domain/fees";
+import { paymentDue } from "@/domain/paymentDue";
+import { MIN_CHARGE_SEN, onlinePaymentsEnabled } from "@/server/stripe";
 import { isPrePayment } from "@/domain/orderStateMachine";
 import { CancelOrder, OptionPicker, PayPanel, QuoteResponse, ReplyForm } from "./OrderActions";
 
@@ -68,15 +69,7 @@ async function OrderDetail({
   const options = showOptions
     ? await Promise.all(detail.options.map(async (o) => ({ ...o, photoUrl: await signed(o.photoKey, true) })))
     : [];
-  const fee = upfrontFee(order.pathType, settings);
-  const pay: { purpose: PaymentPurpose; title: string; amountSen: number } | null =
-    needsUpfrontFee(order) && !order.feePaidAt && (order.status === "submitted" || order.status === "sourcing") && fee
-      ? { purpose: "upfront_fee", title: "Pay the search fee to start", amountSen: balance.owedSen || fee.amountSen }
-      : order.status === "awaiting_payment" && balance.owedSen > 0
-        ? { purpose: "order", title: "Pay for your order", amountSen: balance.owedSen }
-        : order.shippingBalanceDue && balance.owedSen > 0
-          ? { purpose: "balance", title: "Pay the shipping balance", amountSen: balance.owedSen }
-          : null;
+  const pay = paymentDue(order, balance.owedSen, upfrontFee(order.pathType, settings)?.amountSen ?? null);
   const ofPurpose = pay ? detail.payments.filter((p) => p.purpose === pay.purpose) : [];
   const waitingProof = ofPurpose.find((p) => p.status === "pending") ?? null;
   const lastRejected = ofPurpose.find((p) => p.status === "failed");
@@ -102,6 +95,11 @@ async function OrderDetail({
         <Notice tone="success">
           Request received. We&apos;ll review it and send a quote — you&apos;ll get an email when it&apos;s ready.
         </Notice>
+      ) : null}
+      {sp.payment === "paid" ? (
+        <Notice tone="success">Payment received. Thank you! We&apos;ll take it from here.</Notice>
+      ) : sp.payment === "processing" && pay ? (
+        <Notice>Your payment is still being confirmed. This page shows it as paid once it&apos;s through, so there&apos;s no need to pay again.</Notice>
       ) : null}
       {held || sp.held ? (
         <Notice tone="warning">
@@ -133,6 +131,7 @@ async function OrderDetail({
           waiting={waitingProof ? { amountSen: waitingProof.amountSen } : null}
           rejectedReason={!waitingProof && lastRejected ? lastRejected.rejectionReason : null}
           uploadsEnabled={store !== null}
+          payOnline={onlinePaymentsEnabled() && pay.amountSen >= MIN_CHARGE_SEN}
         />
       ) : null}
 

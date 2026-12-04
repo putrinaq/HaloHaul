@@ -96,8 +96,11 @@ export const LEDGER_ENTRY_TYPES = [
 ] as const;
 export type LedgerEntryType = (typeof LEDGER_ENTRY_TYPES)[number];
 
-/** `admin_recorded`: money the admin received outside the proof flow (no screenshot). */
-export const PAYMENT_METHODS = ["duitnow_manual", "fiuu", "admin_recorded"] as const;
+/**
+ * `admin_recorded`: money the admin received outside the proof flow (no screenshot).
+ * `stripe`: paid on Stripe Checkout; confirmed by Stripe, never by hand.
+ */
+export const PAYMENT_METHODS = ["duitnow_manual", "fiuu", "admin_recorded", "stripe"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 /** `failed` = rejected by the admin (with a reason) or a failed gateway payment. */

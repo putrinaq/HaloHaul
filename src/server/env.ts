@@ -3,6 +3,9 @@ import { z } from "zod";
 // All secrets come from environment variables. Validation is lazy so that
 // `next build` (which imports route modules) works without production secrets.
 
+/** `KEY=` with nothing after it counts as not set. */
+const unsetIfEmpty = <T extends z.ZodType>(schema: T) => z.preprocess((v) => (v === "" ? undefined : v), schema.optional());
+
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   DATABASE_URL: z.url(),
@@ -31,6 +34,10 @@ const envSchema = z.object({
   WHATSAPP_APP_SECRET: z.string().optional(),
   WHATSAPP_VERIFY_TOKEN: z.string().optional(),
   WHATSAPP_GRAPH_URL: z.url().default("https://graph.facebook.com/v26.0"),
+
+  /** Stripe (docs/PAYMENTS.md). Until both are set, orders offer DuitNow only. sk_test_/rk_test_ locally. */
+  STRIPE_SECRET_KEY: unsetIfEmpty(z.string().regex(/^(sk|rk)_(test|live)_/, "STRIPE_SECRET_KEY must start with sk_ or rk_")),
+  STRIPE_WEBHOOK_SECRET: unsetIfEmpty(z.string().startsWith("whsec_", "STRIPE_WEBHOOK_SECRET must start with whsec_")),
 });
 
 export type Env = z.infer<typeof envSchema>;

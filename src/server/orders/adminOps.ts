@@ -5,7 +5,6 @@ import type { Db } from "../../db/types";
 import { nextAdminAction, needsUpfrontFee } from "../../domain/adminQueue";
 import { validateCategoryInput } from "../../domain/catalog";
 import { isBatchShippingMode, type OrderStatus, type PaymentPurpose, type ShippingMode } from "../../domain/enums";
-import { upfrontFee } from "../../domain/fees";
 import { ADMIN_STATUS_LABELS } from "../../domain/labels";
 import { formatMyr } from "../../domain/money";
 import { buildQuote } from "../../domain/quoteBuilder";
@@ -26,8 +25,8 @@ import {
   settleCancellation,
   upfrontFeeCharged,
   type ActorRef,
-  type OrderRow,
 } from "./core";
+import { afterPaymentConfirmed, ensureFeeCharged, postPayment } from "./paymentOps";
 
 // Everything the admin does to an order. Each function runs in one
 // transaction with the order row locked, re-checks the order's current state,
@@ -61,33 +60,6 @@ export async function advanceOrder(
 
 // ---- money ----------------------------------------------------------------------
 
-async function postPayment(tx: Db, order: OrderRow, paymentId: string, amountSen: number, adminId: string) {
-  await postLedger(tx, order, [{ type: "payment", amountSen: -amountSen, reference: `payment:${paymentId}` }], adminId);
-}
-
-/** Fee orders created before fees were posted at submission get their charge now. */
-async function ensureFeeCharged(tx: Db, order: OrderRow, adminId: string) {
-  const fee = upfrontFee(order.pathType, await getSettings(tx));
-  if (!fee || (await upfrontFeeCharged(tx, order.id)) > 0) return;
-  await postLedger(tx, order, [{ type: fee.type, amountSen: fee.amountSen, reference: "upfront fee" }], adminId);
-}
-
-/** What confirming money does to the order, by what it was for. */
-async function afterPaymentConfirmed(tx: Db, order: OrderRow, purpose: PaymentPurpose, adminId: string) {
-  if (purpose === "upfront_fee") {
-    if (!order.feePaidAt) await tx.update(orders).set({ feePaidAt: new Date() }).where(eq(orders.id, order.id));
-    return;
-  }
-  const balance = await orderBalance(tx, order.id);
-  if (purpose === "order" && order.status === "awaiting_payment" && balance.owedSen === 0) {
-    await moveOrder(tx, order, "paid", admin(adminId), { note: "Payment confirmed" });
-  }
-  if (purpose === "balance" && order.shippingBalanceDue && balance.owedSen === 0) {
-    await tx.update(orders).set({ shippingBalanceDue: false }).where(eq(orders.id, order.id));
-    await noteOnOrder(tx, order, adminId, "Shipping balance settled");
-  }
-}
-
 export async function markFeePaid(db: Db, adminId: string, input: { orderId: number; amountSen: number; reference?: string | null }) {
   return db.transaction(async (tx) => {
     const order = await lockOrder(tx, input.orderId);
@@ -109,7 +81,7 @@ export async function markFeePaid(db: Db, adminId: string, input: { orderId: num
       })
       .returning({ id: payments.id });
     await postPayment(tx, order, p.id, input.amountSen, adminId);
-    await afterPaymentConfirmed(tx, order, "upfront_fee", adminId);
+    await afterPaymentConfirmed(tx, order, "upfront_fee", admin(adminId));
     await noteOnOrder(tx, order, adminId, `Upfront fee ${formatMyr(input.amountSen)} received`);
   });
 }
@@ -138,7 +110,7 @@ export async function recordPayment(
       })
       .returning({ id: payments.id });
     await postPayment(tx, order, p.id, input.amountSen, adminId);
-    await afterPaymentConfirmed(tx, order, input.purpose, adminId);
+    await afterPaymentConfirmed(tx, order, input.purpose, admin(adminId));
   });
 }
 
@@ -151,7 +123,7 @@ export async function confirmPayment(db: Db, adminId: string, input: { paymentId
     if (p.purpose === "upfront_fee") await ensureFeeCharged(tx, order, adminId);
     await tx.update(payments).set({ status: "confirmed", confirmedBy: adminId, confirmedAt: new Date() }).where(eq(payments.id, p.id));
     await postPayment(tx, order, p.id, p.amountSen, adminId);
-    await afterPaymentConfirmed(tx, order, p.purpose, adminId);
+    await afterPaymentConfirmed(tx, order, p.purpose, admin(adminId));
     return { orderId: order.id, amountSen: p.amountSen };
   });
 }

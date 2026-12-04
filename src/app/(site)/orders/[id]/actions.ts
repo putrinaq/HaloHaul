@@ -7,6 +7,7 @@ import { UserError } from "@/server/errors";
 import { acceptQuote, answerNeedsInfo, cancelOwnOrder, declineQuote, selectSourcingOption, submitPaymentProof } from "@/server/orders/studentOps";
 import { rateLimit } from "@/server/rateLimit";
 import { getSessionUser } from "@/server/session";
+import { startCheckout } from "@/server/stripe";
 
 // The student's order actions. Always the session user's own order (the
 // operations lock it by id *and* customer), validated and rate-limited.
@@ -54,6 +55,17 @@ export async function submitProofAction(raw: unknown) {
     raw,
     (uid, i) => submitPaymentProof(getDb(), uid, i),
   );
+}
+
+export type CheckoutResult = { ok: true; url: string } | { ok: false; error: string };
+
+/** Opens Stripe Checkout for what the order owes now (the server works out the amount). */
+export async function payOnlineAction(raw: unknown): Promise<CheckoutResult> {
+  let url = "";
+  const r = await asStudent(z.object({ orderId, purpose: z.enum(PAYMENT_PURPOSES) }), raw, async (uid, i) => {
+    url = await startCheckout(getDb(), uid, i);
+  });
+  return r.ok ? { ok: true, url } : r;
 }
 
 export async function replyAction(raw: unknown) {

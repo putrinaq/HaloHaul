@@ -1,12 +1,21 @@
 "use client";
 
-import { Check, ImagePlus, Star } from "lucide-react";
+import { Check, ChevronDown, ImagePlus, Lock, Star } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import type { PaymentPurpose } from "@/domain/enums";
 import { formatCny, formatMyr } from "@/domain/money";
 import { cn } from "@/lib/utils";
-import { acceptQuoteAction, cancelAction, chooseOptionAction, declineQuoteAction, replyAction, submitProofAction, type StudentResult } from "./actions";
+import {
+  acceptQuoteAction,
+  cancelAction,
+  chooseOptionAction,
+  declineQuoteAction,
+  payOnlineAction,
+  replyAction,
+  submitProofAction,
+  type StudentResult,
+} from "./actions";
 
 function useRun() {
   const router = useRouter();
@@ -151,7 +160,39 @@ async function uploadProof(file: File): Promise<string> {
   return f.key;
 }
 
-/** DuitNow QR, the amount due, and the proof upload. */
+/** Sends the student to Stripe Checkout for what's due (the server sets the amount). */
+function PayOnline({ orderId, purpose, amountDueSen }: { orderId: number; purpose: PaymentPurpose; amountDueSen: number }) {
+  const [pending, start] = useTransition();
+  const [leaving, setLeaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const go = () => {
+    setError(null);
+    start(async () => {
+      try {
+        const r = await payOnlineAction({ orderId, purpose });
+        if (!r.ok) return setError(r.error);
+        setLeaving(true);
+        window.location.assign(r.url);
+      } catch {
+        setError("Something went wrong. Check your connection and try again.");
+      }
+    });
+  };
+  return (
+    <div className="space-y-2">
+      <button type="button" onClick={go} disabled={pending || leaving} className="btn-primary w-full">
+        {pending || leaving ? "Opening secure checkout…" : `Pay ${formatMyr(amountDueSen)} online`}
+      </button>
+      <p className="flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
+        <Lock className="size-3" aria-hidden />
+        Card or online banking, on Stripe&apos;s secure checkout. Confirmed instantly.
+      </p>
+      <Err message={error} />
+    </div>
+  );
+}
+
+/** Online checkout when it's on, then the DuitNow QR, the amount due, and the proof upload. */
 export function PayPanel({
   orderId,
   purpose,
@@ -162,6 +203,7 @@ export function PayPanel({
   waiting,
   rejectedReason,
   uploadsEnabled,
+  payOnline,
 }: {
   orderId: number;
   purpose: PaymentPurpose;
@@ -172,6 +214,7 @@ export function PayPanel({
   waiting: { amountSen: number } | null;
   rejectedReason: string | null;
   uploadsEnabled: boolean;
+  payOnline: boolean;
 }) {
   const id = useId();
   const [amount, setAmount] = useState((amountDueSen / 100).toFixed(2));
@@ -198,6 +241,46 @@ export function PayPanel({
     run(() => submitProofAction({ orderId, purpose, amountSen: sen, proofKey: key, reference: reference || null }), () => setFile(null));
   }
 
+  const duitNow = (
+    <div className="space-y-4">
+      <div className="flex flex-col gap-4 sm:flex-row">
+        {qrUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- short-lived presigned URL
+          <img src={qrUrl} alt="DuitNow QR code" className="mx-auto w-48 rounded-xl bg-white p-2 sm:mx-0" />
+        ) : null}
+        <div className="flex-1 space-y-1 text-sm text-muted-foreground">
+          <p className="font-medium text-foreground">Pay with DuitNow</p>
+          <p className="whitespace-pre-line">{note}</p>
+        </div>
+      </div>
+      {uploadsEnabled ? (
+        <div className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="space-y-1.5 text-sm">
+              <span className="font-medium">Amount paid (RM)</span>
+              <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="h-11 w-full rounded-lg border border-input bg-transparent px-3" />
+            </label>
+            <label className="space-y-1.5 text-sm">
+              <span className="font-medium">Reference — optional</span>
+              <input value={reference} onChange={(e) => setReference(e.target.value)} className="h-11 w-full rounded-lg border border-input bg-transparent px-3" />
+            </label>
+          </div>
+          <label htmlFor={id} className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-white/25 px-4 text-sm hover:border-white/50">
+            <ImagePlus className="size-5 shrink-0" aria-hidden />
+            {file ? file.name : "Add the payment screenshot"}
+          </label>
+          <input id={id} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          <button type="button" onClick={send} disabled={pending || uploading} className={payOnline ? "btn-secondary w-full" : "btn-primary w-full"}>
+            {uploading ? "Uploading…" : pending ? "Sending…" : "Send proof of payment"}
+          </button>
+          <Err message={uploadError ?? error} />
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">Send the screenshot to us on WhatsApp — uploads aren&apos;t switched on yet.</p>
+      )}
+    </div>
+  );
+
   return (
     <section className="space-y-4 rounded-2xl border border-brand/30 bg-card p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -212,43 +295,22 @@ export function PayPanel({
         <>
           {rejectedReason ? (
             <p className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
-              Your last proof couldn&apos;t be accepted: {rejectedReason}. Please send a new one.
+              Your last proof couldn&apos;t be accepted: {rejectedReason}. Please send a new one{payOnline ? ", or pay online" : ""}.
             </p>
           ) : null}
-          <div className="flex flex-col gap-4 sm:flex-row">
-            {qrUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element -- short-lived presigned URL
-              <img src={qrUrl} alt="DuitNow QR code" className="mx-auto w-48 rounded-xl bg-white p-2 sm:mx-0" />
-            ) : null}
-            <div className="flex-1 space-y-1 text-sm text-muted-foreground">
-              <p className="font-medium text-foreground">Pay with DuitNow</p>
-              <p className="whitespace-pre-line">{note}</p>
-            </div>
-          </div>
-          {uploadsEnabled ? (
-            <div className="space-y-3">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-1.5 text-sm">
-                  <span className="font-medium">Amount paid (RM)</span>
-                  <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="h-11 w-full rounded-lg border border-input bg-transparent px-3" />
-                </label>
-                <label className="space-y-1.5 text-sm">
-                  <span className="font-medium">Reference — optional</span>
-                  <input value={reference} onChange={(e) => setReference(e.target.value)} className="h-11 w-full rounded-lg border border-input bg-transparent px-3" />
-                </label>
-              </div>
-              <label htmlFor={id} className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-white/25 px-4 text-sm hover:border-white/50">
-                <ImagePlus className="size-5 shrink-0" aria-hidden />
-                {file ? file.name : "Add the payment screenshot"}
-              </label>
-              <input id={id} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-              <button type="button" onClick={send} disabled={pending || uploading} className="btn-primary w-full">
-                {uploading ? "Uploading…" : pending ? "Sending…" : "Send proof of payment"}
-              </button>
-              <Err message={uploadError ?? error} />
-            </div>
+          {payOnline ? (
+            <>
+              <PayOnline orderId={orderId} purpose={purpose} amountDueSen={amountDueSen} />
+              <details className="group rounded-xl border border-white/12 [&_summary::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 text-sm">
+                  Pay by DuitNow transfer instead
+                  <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
+                </summary>
+                <div className="border-t border-white/12 p-4">{duitNow}</div>
+              </details>
+            </>
           ) : (
-            <p className="text-sm text-muted-foreground">Send the screenshot to us on WhatsApp — uploads aren&apos;t switched on yet.</p>
+            duitNow
           )}
         </>
       )}
