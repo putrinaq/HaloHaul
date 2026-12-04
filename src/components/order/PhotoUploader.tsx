@@ -2,6 +2,9 @@
 
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { useRef, useState } from "react";
+import { useLocale } from "@/i18n/client";
+import { translator } from "@/i18n/locale";
+import { trMessage } from "@/i18n/messages";
 import { uploadImage } from "@/lib/uploadImage";
 import { IMAGE_ACCEPT, pickImages, useImageDrop } from "@/lib/useImageDrop";
 import { cn } from "@/lib/utils";
@@ -28,6 +31,8 @@ export function PhotoUploader({
   /** "design": a custom-made order's artwork, also kept full size for the maker (and allowed bigger). */
   purpose?: "reference" | "design";
 }) {
+  const locale = useLocale();
+  const t = translator(locale);
   const input = useRef<HTMLInputElement>(null);
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(0);
@@ -78,12 +83,12 @@ export function PhotoUploader({
           <div key={key} className="relative size-24 overflow-hidden rounded-lg bg-muted">
             {previews[key] ? (
               // eslint-disable-next-line @next/next/no-img-element -- presigned R2 URL
-              <img src={previews[key]} alt="Uploaded photo" className="size-full object-cover" />
+              <img src={previews[key]} alt={t("Uploaded photo", "Gambar dimuat naik")} className="size-full object-cover" />
             ) : null}
             <button
               type="button"
               onClick={() => onChange(value.filter((k) => k !== key))}
-              aria-label="Remove photo"
+              aria-label={t("Remove photo", "Buang gambar")}
               className="absolute top-1 right-1 grid size-6 place-items-center rounded-full bg-black/70"
             >
               <X className="size-3.5" />
@@ -92,7 +97,7 @@ export function PhotoUploader({
         ))}
         {Array.from({ length: busy }).map((_, i) => (
           <div key={`busy-${i}`} className="grid size-24 place-items-center rounded-lg bg-muted">
-            <Loader2 className="size-5 animate-spin" aria-label="Uploading" />
+            <Loader2 className="size-5 animate-spin" aria-label={t("Uploading", "Memuat naik")} />
           </div>
         ))}
         {value.length + busy < max ? (
@@ -106,7 +111,8 @@ export function PhotoUploader({
             )}
           >
             <span className="flex flex-col items-center gap-1 text-xs">
-              <ImagePlus className="size-5" /> {dragging ? "Drop here" : purpose === "design" ? "Add design" : "Add photo"}
+              <ImagePlus className="size-5" />{" "}
+              {dragging ? t("Drop here", "Lepaskan di sini") : purpose === "design" ? t("Add design", "Tambah reka bentuk") : t("Add photo", "Tambah gambar")}
             </span>
           </button>
         ) : null}
@@ -120,13 +126,19 @@ export function PhotoUploader({
         onChange={(e) => void onFiles([...(e.target.files ?? [])])}
       />
       <p className="text-xs text-muted-foreground">
-        <span className="hidden pointer-fine:inline">{purpose === "design" ? "Drag files here or paste an image. " : "Drag photos here or paste a screenshot. "}</span>
-        {purpose === "design" ? "JPEG, PNG or WebP, up to 25 MB each." : "JPEG, PNG or WebP, up to 10 MB each."}{" "}
-        Location data is removed.
+        <span className="hidden pointer-fine:inline">
+          {purpose === "design"
+            ? t("Drag files here or paste an image. ", "Seret fail ke sini atau tampal imej. ")
+            : t("Drag photos here or paste a screenshot. ", "Seret gambar ke sini atau tampal tangkapan skrin. ")}
+        </span>
+        {purpose === "design"
+          ? t("JPEG, PNG or WebP, up to 25 MB each.", "JPEG, PNG atau WebP, sehingga 25 MB setiap satu.")
+          : t("JPEG, PNG or WebP, up to 10 MB each.", "JPEG, PNG atau WebP, sehingga 10 MB setiap satu.")}{" "}
+        {t("Location data is removed.", "Data lokasi akan dibuang.")}
       </p>
       {error ? (
         <p role="alert" className="text-sm text-destructive">
-          {error}
+          {trMessage(error, locale)}
         </p>
       ) : null}
     </div>

@@ -7,27 +7,32 @@ import { Dialog } from "radix-ui";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { useT } from "@/i18n/client";
+import type { T } from "@/i18n/locale";
 import { cn } from "@/lib/utils";
+import { SitePreferences } from "./SiteControls";
 
 type MenuLink = { href: string; label: string };
 
-/** Top to bottom: a section that folds away, or a plain link. */
-const MENU: Array<MenuLink | { title: string; links: MenuLink[] }> = [
+/** Top to bottom: a section that folds away (keyed by `id`), or a plain link. */
+const menu = (t: T): Array<MenuLink | { id: string; title: string; links: MenuLink[] }> => [
   {
-    title: "Ordering",
+    id: "ordering",
+    title: t("Ordering", "Cara memesan"),
     links: [
-      { href: "/how-it-works", label: "How it works" },
-      { href: "/pricing", label: "Pricing" },
-      { href: "/faq", label: "FAQ" },
+      { href: "/how-it-works", label: t("How it works", "Cara ia berfungsi") },
+      { href: "/pricing", label: t("Pricing", "Harga") },
+      { href: "/faq", label: t("FAQ", "Soalan lazim") },
     ],
   },
-  { href: "/catalogue", label: "What people bought" },
-  { href: "/shipping", label: "Shipping schedule" },
+  { href: "/catalogue", label: t("What people bought", "Apa yang orang beli") },
+  { href: "/shipping", label: t("Shipping schedule", "Jadual penghantaran") },
   {
-    title: "Legal",
+    id: "legal",
+    title: t("Legal", "Perundangan"),
     links: [
-      { href: "/terms", label: "Terms & Conditions" },
-      { href: "/privacy", label: "Privacy Policy" },
+      { href: "/terms", label: t("Terms & Conditions", "Terma & Syarat") },
+      { href: "/privacy", label: t("Privacy Policy", "Dasar Privasi") },
     ],
   },
 ];
@@ -35,10 +40,11 @@ const MENU: Array<MenuLink | { title: string; links: MenuLink[] }> = [
 /** The site's pages on phones, in a panel from the right (the header has room for them from md up). */
 export function MobileMenu() {
   const [open, setOpen] = useState(false);
+  const t = useT();
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger
-        aria-label="Menu"
+        aria-label={t("Menu", "Menu")}
         className="grid size-11 place-items-center rounded-full text-white transition-colors hover:bg-white/10 active:bg-white/20 md:hidden"
       >
         <Menu className="size-5" aria-hidden />
@@ -59,6 +65,8 @@ export function MobileMenu() {
 /** Mounted only while open, so reading the pathname never holds up prerendering. */
 function MenuBody({ close }: { close: () => void }) {
   const pathname = usePathname();
+  const t = useT();
+  const MENU = menu(t);
   const [openedOn] = useState(pathname);
   // The browser's back button closes it too.
   useEffect(() => {
@@ -69,17 +77,17 @@ function MenuBody({ close }: { close: () => void }) {
   return (
     <>
       <div className="flex items-center justify-between border-b border-white/10 py-3 pr-3 pl-5 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <Dialog.Title className="sr-only">Menu</Dialog.Title>
+        <Dialog.Title className="sr-only">{t("Menu", "Menu")}</Dialog.Title>
         <Link href="/" onClick={close} className="flex min-h-11 items-center" aria-current={pathname === "/" ? "page" : undefined}>
           <Logo />
         </Link>
         <Dialog.Close className="grid size-11 place-items-center rounded-full text-white/70 hover:bg-white/10 hover:text-white">
           <X className="size-5" aria-hidden />
-          <span className="sr-only">Close menu</span>
+          <span className="sr-only">{t("Close menu", "Tutup menu")}</span>
         </Dialog.Close>
       </div>
       <nav aria-label="Site" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-2">
-        <Accordion type="single" collapsible defaultValue={open && "title" in open ? open.title : "Ordering"}>
+        <Accordion type="single" collapsible defaultValue={open && "id" in open ? open.id : "ordering"}>
           {MENU.map((m) =>
             "href" in m ? (
               <Link
@@ -95,7 +103,7 @@ function MenuBody({ close }: { close: () => void }) {
                 {m.label}
               </Link>
             ) : (
-              <AccordionItem key={m.title} value={m.title} className="border-white/10">
+              <AccordionItem key={m.id} value={m.id} className="border-white/10">
                 <AccordionTrigger className="min-h-13 items-center py-3 text-base text-white hover:no-underline">{m.title}</AccordionTrigger>
                 <AccordionContent>
                   <ul className="space-y-1">
@@ -121,9 +129,10 @@ function MenuBody({ close }: { close: () => void }) {
           )}
         </Accordion>
       </nav>
-      <div className="border-t border-white/10 px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+      <div className="space-y-4 border-t border-white/10 px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <SitePreferences />
         <Link href="/order/new" onClick={close} className="btn-primary w-full">
-          Place an order
+          {t("Place an order", "Buat pesanan")}
         </Link>
       </div>
     </>

@@ -6,6 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { visibleKeys, type ResolvedField } from "@/domain/categorySchema";
+import { useLocale } from "@/i18n/client";
+import { trCatalog } from "@/i18n/catalog";
+import { translator } from "@/i18n/locale";
 import { cn } from "@/lib/utils";
 import { MeasureGuide, hasMeasureGuide } from "./MeasureGuide";
 
@@ -75,6 +78,11 @@ function Field({
 }) {
   const name = `${prefix}.${f.key}`;
   const id = `${idPrefix}-${f.key}`;
+  // Labels and options come from the catalog (English); values stay English.
+  const locale = useLocale();
+  const t = translator(locale);
+  const tc = (s: string) => trCatalog(s, locale);
+  const optionalText = t(" — optional", " — pilihan");
   const message = get(errors, name)?.message as string | undefined;
   const imageUrl = f.helpImageKey ? helpImageUrls[f.helpImageKey] : undefined;
   const describedBy = [f.helpText ? `${id}-help` : null, message ? `${id}-err` : null].filter(Boolean).join(" ") || undefined;
@@ -84,10 +92,11 @@ function Field({
     "aria-describedby": describedBy,
     ...register(name),
   };
-  const label = f.unit ? `${f.label} (${f.unit})` : f.label;
+  const label = f.unit ? `${tc(f.label)} (${f.unit})` : tc(f.label);
   const optional = !f.required && !f.requiredIf;
   const wide = f.kind === "textarea" || f.kind === "multiselect";
-  const guide = hasMeasureGuide(f.key, imageUrl) ? <MeasureGuide fieldKey={f.key} label={f.label} imageUrl={imageUrl} /> : null;
+  const guide = hasMeasureGuide(f.key, imageUrl) ? <MeasureGuide fieldKey={f.key} label={tc(f.label)} imageUrl={imageUrl} /> : null;
+  const placeholder = f.placeholder ? tc(f.placeholder) : undefined;
 
   if (f.kind === "boolean") {
     return (
@@ -96,8 +105,8 @@ function Field({
           <label htmlFor={id} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
             <input type="checkbox" className="size-5 accent-white" {...common} />
             <span>
-              {f.label}
-              {f.required ? null : <span className="text-muted-foreground"> — optional</span>}
+              {tc(f.label)}
+              {f.required ? null : <span className="text-muted-foreground">{optionalText}</span>}
             </span>
           </label>
           {guide}
@@ -114,26 +123,26 @@ function Field({
         {f.kind === "multiselect" ? (
           <p className="text-sm leading-none font-medium" id={`${id}-label`}>
             {label}
-            {optional ? <span className="font-normal text-muted-foreground"> — optional</span> : null}
+            {optional ? <span className="font-normal text-muted-foreground">{optionalText}</span> : null}
           </p>
         ) : (
           <Label htmlFor={id}>
             {label}
-            {optional ? <span className="font-normal text-muted-foreground"> — optional</span> : null}
+            {optional ? <span className="font-normal text-muted-foreground">{optionalText}</span> : null}
           </Label>
         )}
         {guide}
       </div>
       {f.kind === "number" || f.kind === "measurement" ? (
-        <Input type="number" inputMode="decimal" step={f.step} min={f.min} max={f.max} placeholder={f.placeholder} className="h-11" {...common} />
+        <Input type="number" inputMode="decimal" step={f.step} min={f.min} max={f.max} placeholder={placeholder} className="h-11" {...common} />
       ) : f.kind === "select" ? (
         <select className={selectClass} defaultValue="" {...common}>
           <option value="" disabled>
-            Choose…
+            {t("Choose…", "Pilih…")}
           </option>
           {f.options!.map((o) => (
             <option key={o} value={o}>
-              {o}
+              {tc(o)}
             </option>
           ))}
         </select>
@@ -142,14 +151,14 @@ function Field({
           {f.options!.map((o) => (
             <label key={o} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-input px-3 text-sm has-checked:border-white has-checked:bg-white/10">
               <input type="checkbox" value={o} className="size-4 accent-white" {...register(name)} />
-              {o}
+              {tc(o)}
             </label>
           ))}
         </div>
       ) : f.kind === "textarea" ? (
-        <Textarea rows={4} maxLength={f.maxLength} placeholder={f.placeholder} {...common} />
+        <Textarea rows={4} maxLength={f.maxLength} placeholder={placeholder} {...common} />
       ) : (
-        <Input type={f.format === "email" ? "email" : "text"} maxLength={f.maxLength} placeholder={f.placeholder} className="h-11" {...common} />
+        <Input type={f.format === "email" ? "email" : "text"} maxLength={f.maxLength} placeholder={placeholder} className="h-11" {...common} />
       )}
       <Help id={id} f={f} />
       <FieldError id={`${id}-err`} message={message} />
@@ -159,10 +168,11 @@ function Field({
 
 /** The short hint under a field. The picture, if any, is in the "i" guide beside the label. */
 function Help({ id, f }: { id: string; f: ResolvedField }) {
+  const locale = useLocale();
   if (!f.helpText) return null;
   return (
     <p id={`${id}-help`} className="text-xs text-muted-foreground">
-      {f.helpText}
+      {trCatalog(f.helpText, locale)}
     </p>
   );
 }

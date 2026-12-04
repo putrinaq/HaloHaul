@@ -2,6 +2,8 @@
 
 import { Info, X } from "lucide-react";
 import { Dialog } from "radix-ui";
+import { useLocale } from "@/i18n/client";
+import { translator } from "@/i18n/locale";
 import { MEASURE_ART } from "./measureArt";
 
 /** Steps for each measurement in the library, beside its drawing. */
@@ -56,6 +58,55 @@ const STEPS: Readonly<Record<string, readonly string[]>> = {
   ],
 };
 
+/** The same steps in BM. */
+const STEPS_MS: Readonly<Record<string, readonly string[]>> = {
+  height_cm: [
+    "Tanggalkan kasut dan berdiri tegak dengan belakang menghadap dinding.",
+    "Letakkan buku rata di atas kepala dan tanda dinding di bawahnya.",
+    "Ukur dari lantai hingga ke tanda itu.",
+  ],
+  chest_cm: [
+    "Berdiri santai dengan tangan ke bawah.",
+    "Lilitkan pita di bahagian dada yang paling besar, di bawah ketiak.",
+    "Pastikan pita rata dan kemas, tidak terlalu ketat.",
+  ],
+  overbust_cm: [
+    "Pakai coli tanpa pad.",
+    "Lilitkan pita di bahagian dada yang paling besar.",
+    "Pastikan pita rata dan cukup longgar untuk bernafas.",
+  ],
+  underbust_cm: ["Lilitkan pita di sekeliling tulang rusuk, betul-betul di bawah dada.", "Pastikan pita rata dan kemas, dan hembus nafas."],
+  waist_cm: [
+    "Cari pinggang semula jadi anda: bahagian paling kecil, di atas pusat.",
+    "Lilitkan pita di situ, rata dan kemas.",
+    "Bernafas seperti biasa; jangan kempiskan perut.",
+  ],
+  hip_cm: ["Berdiri dengan kaki rapat.", "Lilitkan pita di bahagian pinggul dan punggung yang paling besar, pastikan ia rata."],
+  shoulder_cm: [
+    "Cari hujung setiap bahu, di mana jahitan lengan baju biasanya berada.",
+    "Ukur lurus dari satu hujung ke hujung yang lain.",
+    "Lebih mudah jika ada orang lain yang ukur di belakang anda.",
+  ],
+  arm_length_cm: ["Biarkan lengan tergantung dengan sedikit bengkok.", "Ukur dari hujung bahu hingga ke tulang pergelangan tangan."],
+  body_length_cm: ["Mula di atas bahu, di sebelah leher.", "Ukur lurus ke bawah hingga ke tempat anda mahu baju itu berakhir."],
+  inseam_cm: ["Berdiri tegak dengan kaki sedikit terbuka.", "Ukur dari atas paha sebelah dalam hingga ke tulang buku lali."],
+  foot_length_cm: [
+    "Berdiri di atas sehelai kertas dengan tumit rapat ke dinding.",
+    "Tanda hujung jari kaki yang paling panjang.",
+    "Ukur dari dinding ke tanda itu. Buat untuk kedua-dua kaki dan guna yang lebih panjang.",
+  ],
+  ring_inner_circumference_mm: [
+    "Lilitkan jalur kertas di pangkal jari anda.",
+    "Tanda di mana hujungnya bertindih.",
+    "Letakkan rata dan ukur hingga ke tanda, dalam milimeter.",
+  ],
+  pd_mm: [
+    "Pandang lurus ke cermin dan pegang pembaris di bawah mata.",
+    "Ukur dari tengah satu anak mata ke tengah anak mata yang lain.",
+    "Ia juga tertera dalam kebanyakan preskripsi cermin mata.",
+  ],
+};
+
 export function hasMeasureGuide(key: string, imageUrl?: string): boolean {
   return key in MEASURE_ART || Boolean(imageUrl);
 }
@@ -63,12 +114,15 @@ export function hasMeasureGuide(key: string, imageUrl?: string): boolean {
 /** The "i" beside a measurement: opens a looping drawing of how to measure it, with steps. */
 export function MeasureGuide({ fieldKey, label, imageUrl }: { fieldKey: string; label: string; imageUrl?: string }) {
   const Art = MEASURE_ART[fieldKey];
-  const steps = STEPS[fieldKey];
+  const locale = useLocale();
+  const t = translator(locale);
+  const steps = (locale === "ms" ? STEPS_MS : STEPS)[fieldKey];
   const name = label.toLowerCase();
+  const title = t(`How to measure ${name}`, `Cara mengukur ${name}`);
   return (
     <Dialog.Root>
       <Dialog.Trigger
-        aria-label={`How to measure ${name}`}
+        aria-label={title}
         className="tap-area grid size-5 shrink-0 place-items-center rounded-full text-white/55 transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         <Info className="size-4" aria-hidden />
@@ -80,10 +134,10 @@ export function MeasureGuide({ fieldKey, label, imageUrl }: { fieldKey: string; 
           className="fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-3xl border border-white/10 bg-neutral-950 px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-white shadow-[0_-30px_80px_-20px_rgb(0_0_0/0.9)] outline-none duration-300 ease-(--ease-out-expo) data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom motion-reduce:animate-none sm:inset-0 sm:m-auto sm:h-fit sm:w-[26rem] sm:rounded-3xl sm:p-6 sm:data-[state=closed]:slide-out-to-bottom-0 sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=open]:zoom-in-95"
         >
           <div className="flex items-start justify-between gap-3">
-            <Dialog.Title className="display pt-1 text-2xl">How to measure {name}</Dialog.Title>
+            <Dialog.Title className="display pt-1 text-2xl">{title}</Dialog.Title>
             <Dialog.Close className="-mt-1 -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-white/70 hover:bg-white/10 hover:text-white">
               <X className="size-5" aria-hidden />
-              <span className="sr-only">Close</span>
+              <span className="sr-only">{t("Close", "Tutup")}</span>
             </Dialog.Close>
           </div>
           {Art ? (
@@ -105,11 +159,13 @@ export function MeasureGuide({ fieldKey, label, imageUrl }: { fieldKey: string; 
               </ol>
             </Dialog.Description>
           ) : (
-            <Dialog.Description className="sr-only">A picture showing how to measure {name}.</Dialog.Description>
+            <Dialog.Description className="sr-only">
+              {t(`A picture showing how to measure ${name}.`, `Gambar yang menunjukkan cara mengukur ${name}.`)}
+            </Dialog.Description>
           )}
           {imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- short-lived presigned R2 URL
-            <img src={imageUrl} alt={`How to measure ${name}`} className="mt-5 max-h-72 w-full rounded-xl border border-white/10 object-contain" />
+            <img src={imageUrl} alt={title} className="mt-5 max-h-72 w-full rounded-xl border border-white/10 object-contain" />
           ) : null}
         </Dialog.Content>
       </Dialog.Portal>

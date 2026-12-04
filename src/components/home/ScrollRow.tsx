@@ -2,11 +2,13 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRef, type ReactNode } from "react";
+import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 /** Horizontal snap-scrolling row with the round prev/next buttons from the design. */
 export function ScrollRow({ children, className, label }: { children: ReactNode; className?: string; label: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  const t = useT();
   const scroll = (dir: 1 | -1) => {
     const el = ref.current;
     if (el) el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: "smooth" });
@@ -27,7 +29,7 @@ export function ScrollRow({ children, className, label }: { children: ReactNode;
             key={dir}
             type="button"
             onClick={() => scroll(dir)}
-            aria-label={dir === -1 ? "Scroll left" : "Scroll right"}
+            aria-label={dir === -1 ? t("Scroll left", "Skrol ke kiri") : t("Scroll right", "Skrol ke kanan")}
             className="grid size-9 place-items-center rounded-full border border-white/40 text-white/90 transition-colors hover:bg-white/10"
           >
             {dir === -1 ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />}

@@ -1,40 +1,50 @@
 import { SectionHeading } from "./SectionHeading";
+import { getT } from "@/i18n/server";
 import { asset } from "@/lib/asset";
 
-const STEPS = [
-  {
-    title: "Submit a request",
-    body: "A link, a photo, or a description. The form adapts to what you have.",
-    image: asset("/images/step-1.webp"),
-  },
-  {
-    title: "Receive a quote",
-    body: "We research the product, verify the seller, and return a clear breakdown — product, service fee and shipping, all separate.",
-    image: asset("/images/step-2.webp"),
-  },
-  {
-    title: "Approve and pay",
-    body: "Review every line before paying. Nothing is purchased without your explicit approval.",
-    image: asset("/images/step-3.webp"),
-  },
-  {
-    title: "It arrives in Malaysia",
-    body: "We handle the purchase, forwarding and consolidation, then hand it over on campus.",
-    image: asset("/images/step-4.webp"),
-  },
-];
-
-export function Process() {
+export async function Process() {
+  const t = await getT();
+  const STEPS = [
+    {
+      title: t("Submit a request", "Hantar permintaan"),
+      body: t("A link, a photo, or a description. The form adapts to what you have.", "Pautan, gambar atau penerangan. Borang menyesuaikan diri dengan apa yang anda ada."),
+      image: asset("/images/step-1.webp"),
+    },
+    {
+      title: t("Receive a quote", "Terima sebut harga"),
+      body: t(
+        "We research the product, verify the seller, and return a clear breakdown — product, service fee and shipping, all separate.",
+        "Kami kaji produk, semak penjual dan beri pecahan harga yang jelas — produk, caj servis dan penghantaran, semuanya berasingan.",
+      ),
+      image: asset("/images/step-2.webp"),
+    },
+    {
+      title: t("Approve and pay", "Luluskan dan bayar"),
+      body: t(
+        "Review every line before paying. Nothing is purchased without your explicit approval.",
+        "Semak setiap baris sebelum bayar. Tiada apa yang dibeli tanpa kelulusan jelas daripada anda.",
+      ),
+      image: asset("/images/step-3.webp"),
+    },
+    {
+      title: t("It arrives in Malaysia", "Sampai di Malaysia"),
+      body: t(
+        "We handle the purchase, forwarding and consolidation, then hand it over on campus.",
+        "Kami uruskan pembelian, penghantaran dan penggabungan, kemudian serahkan kepada anda di kampus.",
+      ),
+      image: asset("/images/step-4.webp"),
+    },
+  ];
   return (
     <section className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
-      <SectionHeading title="The Process" lede="Four steps, nothing hidden." />
+      <SectionHeading title={t("The Process", "Prosesnya")} lede={t("Four steps, nothing hidden.", "Empat langkah, tiada yang tersembunyi.")} />
       <ol className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {STEPS.map((s, i) => (
           <li
             key={s.title}
             data-scroll-defer
             style={{ "--d": i }}
-            className="reveal group relative isolate flex aspect-3/4 flex-col justify-between overflow-hidden rounded-2xl p-4 sm:p-6"
+            className="theme-dark reveal group relative isolate flex aspect-3/4 flex-col justify-between overflow-hidden rounded-2xl p-4 sm:p-6"
           >
             {/* Oversized so the inner parallax never shows an edge. */}
             <div data-scroll-defer data-scroll-speed="-0.04" className="absolute inset-x-0 top-[-12%] -z-20 h-[124%]">

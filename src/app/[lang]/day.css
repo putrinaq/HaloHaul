@@ -1,0 +1,191 @@
+/* ---- Day mode ------------------------------------------------------------------
+   Night is HaloHaul's look; day mode is a calm, shadcn-style light theme the
+   reader can switch to (<ThemeToggle>, stored in localStorage, applied before
+   the first paint by the script in app/[lang]/layout.tsx).
+
+   The site is written for night: text-white/70, bg-white/5, border-white/10,
+   bg-neutral-950. Rather than restyle every component, day mode swaps the
+   palette underneath them: "white" becomes ink and "black" becomes paper, so
+   the same alpha steps give soft grey fills and hairline borders on white.
+   Pale accent text (sky-200 and friends) moves to the deep end of its hue.
+
+   Photography stays at night: hero photos, photo cards and the sign-in scene
+   carry .theme-dark, which puts the night palette back for everything inside. */
+
+[data-theme="light"] {
+  color-scheme: light;
+  /* The page colour, kept apart so .theme-dark sections can fade into it. */
+  --day-paper: oklch(0.985 0.002 286);
+
+  --background: var(--day-paper);
+  --foreground: oklch(0.16 0.005 286);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.16 0.005 286);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.16 0.005 286);
+  --primary: oklch(0.21 0.006 286);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.967 0.001 286);
+  --secondary-foreground: oklch(0.21 0.006 286);
+  --muted: oklch(0.967 0.001 286);
+  --muted-foreground: oklch(0.5 0.016 286);
+  --accent: oklch(0.967 0.001 286);
+  --accent-foreground: oklch(0.21 0.006 286);
+  --destructive: oklch(0.577 0.245 27.3);
+  --border: oklch(0.92 0.004 286);
+  --input: oklch(0.88 0.004 286);
+  --ring: oklch(0.6 0.12 290);
+  --brand: oklch(0.5 0.2 300);
+  --warning: oklch(0.58 0.15 60);
+  --success: oklch(0.52 0.13 155);
+
+  /* The swap. */
+  --color-white: oklch(0.16 0.005 286);
+  --color-black: oklch(1 0 0);
+  --color-neutral-950: oklch(1 0 0);
+  --color-neutral-900: oklch(0.97 0.001 286);
+
+  /* Accents: tints (…-400/15) stay soft, text and solid fills get deeper. */
+  --color-sky-100: oklch(44.3% 0.11 240.79);
+  --color-sky-200: oklch(50% 0.134 242.749);
+  --color-sky-300: oklch(50% 0.134 242.749);
+  --color-sky-400: oklch(58.8% 0.158 241.966);
+  --color-violet-100: oklch(43.2% 0.232 292.759);
+  --color-violet-200: oklch(49.1% 0.27 292.581);
+  --color-violet-300: oklch(49.1% 0.27 292.581);
+  --color-violet-400: oklch(54.1% 0.281 293.009);
+  --color-amber-100: oklch(47.3% 0.137 46.201);
+  --color-amber-200: oklch(55.5% 0.163 48.998);
+  --color-amber-300: oklch(55.5% 0.163 48.998);
+  --color-amber-400: oklch(66.6% 0.179 58.318);
+  --color-emerald-100: oklch(43.2% 0.095 166.913);
+  --color-emerald-200: oklch(50.8% 0.118 165.612);
+  --color-emerald-300: oklch(50.8% 0.118 165.612);
+  --color-emerald-400: oklch(59.6% 0.145 163.225);
+}
+
+/* Night, back again, for photography and scenes. */
+[data-theme="light"] .theme-dark {
+  color-scheme: dark;
+  color: oklch(0.97 0 0);
+  --background: oklch(0 0 0);
+  --foreground: oklch(0.97 0 0);
+  --card: oklch(0.17 0 0);
+  --card-foreground: oklch(0.97 0 0);
+  --popover: oklch(0.19 0 0);
+  --popover-foreground: oklch(0.97 0 0);
+  --primary: oklch(0.97 0 0);
+  --primary-foreground: oklch(0.12 0 0);
+  --muted: oklch(0.22 0 0);
+  --muted-foreground: oklch(0.68 0 0);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.75 0.08 290);
+  --brand: oklch(0.78 0.12 300);
+  --destructive: oklch(0.7 0.19 22);
+  --warning: oklch(0.82 0.15 80);
+  --success: oklch(0.78 0.15 155);
+  --color-white: #fff;
+  --color-black: #000;
+  --color-neutral-950: oklch(14.5% 0 0);
+  --color-neutral-900: oklch(20.5% 0 0);
+  --color-sky-100: oklch(95.1% 0.026 236.824);
+  --color-sky-200: oklch(90.1% 0.058 230.902);
+  --color-sky-300: oklch(82.8% 0.111 230.318);
+  --color-sky-400: oklch(74.6% 0.16 232.661);
+  --color-violet-100: oklch(94.3% 0.029 294.588);
+  --color-violet-200: oklch(89.4% 0.057 293.283);
+  --color-violet-300: oklch(81.1% 0.111 293.571);
+  --color-violet-400: oklch(70.2% 0.183 293.541);
+  --color-amber-100: oklch(96.2% 0.059 95.617);
+  --color-amber-200: oklch(92.4% 0.12 95.746);
+  --color-amber-300: oklch(87.9% 0.169 91.605);
+  --color-amber-400: oklch(82.8% 0.189 84.429);
+  --color-emerald-100: oklch(95% 0.052 163.051);
+  --color-emerald-200: oklch(90.5% 0.093 164.15);
+  --color-emerald-300: oklch(84.5% 0.143 164.978);
+  --color-emerald-400: oklch(76.5% 0.177 163.223);
+}
+
+/* A night section ends in a short melt into the day page instead of black,
+   low enough that the text above it stays on the photo. */
+[data-theme="light"] .hero-fade {
+  --tw-gradient-to: oklch(0 0 0 / 0.55);
+}
+[data-theme="light"] .hero-fade::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 5rem;
+  background: linear-gradient(to bottom, transparent, var(--day-paper));
+}
+
+/* ---- Surfaces ---------------------------------------------------------------- */
+
+/* Thin scrollbars inside lists and text areas. */
+[data-theme="light"] * {
+  scrollbar-color: oklch(0 0 0 / 20%) transparent;
+}
+
+/* Content panels: white cards on the paper, a hairline and a soft lift. */
+[data-theme="light"] .glass-panel {
+  /* Above the hero's ribbon, which is see-through in night mode only. */
+  position: relative;
+  background: oklch(1 0 0);
+  border-color: var(--border);
+  box-shadow:
+    0 1px 2px oklch(0.2 0.01 286 / 0.04),
+    0 12px 32px -16px oklch(0.2 0.01 286 / 0.14);
+  backdrop-filter: none;
+}
+
+/* The floating nav and other frosted pills: white frost with ink text, which
+   reads over the paper and over night photos alike. */
+[data-theme="light"] .glass:not(.theme-dark .glass) {
+  border-color: oklch(0 0 0 / 0.08);
+  background: oklch(1 0 0 / 0.78);
+  color: var(--foreground);
+  box-shadow:
+    0 1px 2px oklch(0 0 0 / 0.05),
+    inset 0 1px 0 oklch(1 0 0 / 0.6);
+  backdrop-filter: blur(16px) saturate(160%);
+}
+[data-theme="light"] [data-scrolled] .glass.site-nav {
+  background: oklch(1 0 0 / 0.86);
+  box-shadow: 0 10px 30px -14px oklch(0.2 0.01 286 / 0.25);
+}
+
+/* The light-ribbon video is filmed on black: inverted (hue kept) it becomes
+   soft pastel ribbons on the paper. */
+[data-theme="light"] .ribbon {
+  filter: invert(1) hue-rotate(180deg) saturate(1.3);
+  opacity: 0.55;
+}
+
+/* A QR code needs a white quiet zone whatever the theme. */
+.qr-card {
+  background: #fff !important;
+}
+
+/* ---- Toggles ----------------------------------------------------------------- */
+
+/* <ThemeToggle> shows the mode you'd switch to. */
+[data-theme="light"] .only-night,
+:root:not([data-theme="light"]) .only-day {
+  display: none;
+}
+
+/* <SitePreferences>: the current mode's button is filled. */
+:root:not([data-theme="light"]) .mode-button[data-mode="dark"],
+[data-theme="light"] .mode-button[data-mode="light"] {
+  background: var(--color-white);
+  color: var(--color-black);
+}
+
+/* Switching modes cross-fades the page instead of snapping. */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.35s;
+  }
+}

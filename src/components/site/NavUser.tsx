@@ -1,6 +1,7 @@
 import { CircleUserRound, ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import { getDb } from "@/db/client";
+import { getT } from "@/i18n/server";
 import { countDrafts } from "@/server/drafts";
 import { getSessionUser } from "@/server/session";
 
@@ -10,22 +11,22 @@ import { getSessionUser } from "@/server/session";
  * only the signed-out "Sign In" shows there.
  */
 export async function NavUser() {
-  const user = await getSessionUser();
+  const [user, t] = await Promise.all([getSessionUser(), getT()]);
   if (!user) {
     return (
       <Link
         href="/sign-in"
         className="flex min-h-11 items-center rounded-full bg-white/10 px-4 text-sm text-white transition-colors active:bg-white/20 md:min-h-0 md:bg-transparent md:px-0 md:text-base"
       >
-        <span className="link-underline">Sign In</span>
+        <span className="link-underline">{t("Sign In", "Log Masuk")}</span>
       </Link>
     );
   }
   const account = (
     <Link
       href="/account"
-      aria-label="Account"
-      title="Account"
+      aria-label={t("Account", "Akaun")}
+      title={t("Account", "Akaun")}
       className="hidden size-11 place-items-center rounded-full transition-[transform,background-color] duration-300 hover:scale-110 hover:bg-white/10 md:grid"
     >
       <CircleUserRound className="size-6" aria-hidden />
@@ -52,12 +53,12 @@ export async function NavUser() {
     <div className="flex items-center gap-1 text-white sm:gap-3 md:text-base">
       {/* On phones the tab bar has Orders and Account, so only the cart shows here. */}
       <Link href="/orders" className="link-underline hidden whitespace-nowrap md:inline">
-        My orders
+        {t("My orders", "Pesanan saya")}
       </Link>
       <Link
         href="/cart"
-        aria-label={inCart ? `Cart, ${inCart} item${inCart === 1 ? "" : "s"}` : "Cart"}
-        title="Cart"
+        aria-label={inCart ? t(`Cart, ${inCart} item${inCart === 1 ? "" : "s"}`, `Troli, ${inCart} barang`) : t("Cart", "Troli")}
+        title={t("Cart", "Troli")}
         className="relative grid size-11 place-items-center rounded-full transition-[transform,background-color] duration-300 hover:scale-110 hover:bg-white/10"
       >
         <ShoppingCart className="size-5" aria-hidden />

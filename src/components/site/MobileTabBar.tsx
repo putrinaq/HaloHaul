@@ -4,18 +4,19 @@ import { CircleUserRound, House, LayoutDashboard, Package, Plus, Ship } from "lu
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 const TABS = [
-  { href: "/", label: "Home", icon: House, match: (p: string) => p === "/" },
-  { href: "/shipping", label: "Shipping", icon: Ship, match: (p: string) => p.startsWith("/shipping") },
-  { href: "/order/new", label: "Order", icon: Plus, match: () => false, primary: true },
-  { href: "/orders", label: "Orders", icon: Package, match: (p: string) => p.startsWith("/orders") },
-  { href: "/account", label: "Account", icon: CircleUserRound, match: (p: string) => p.startsWith("/account") },
+  { href: "/", label: ["Home", "Utama"], icon: House, match: (p: string) => p === "/" },
+  { href: "/shipping", label: ["Shipping", "Penghantaran"], icon: Ship, match: (p: string) => p.startsWith("/shipping") },
+  { href: "/order/new", label: ["Order", "Pesan"], icon: Plus, match: () => false, primary: true },
+  { href: "/orders", label: ["Orders", "Pesanan"], icon: Package, match: (p: string) => p.startsWith("/orders") },
+  { href: "/account", label: ["Account", "Akaun"], icon: CircleUserRound, match: (p: string) => p.startsWith("/account") },
 ] as const;
 
 /** Admins run the shop rather than order from it: their Orders tab goes to the admin. */
-const ADMIN_TAB = { href: "/admin", label: "Admin", icon: LayoutDashboard, match: () => false } as const;
+const ADMIN_TAB = { href: "/admin", label: ["Admin", "Admin"], icon: LayoutDashboard, match: () => false } as const;
 
 /** Focused flows get the whole screen (the order form has its own sticky actions); the admin has its own bar. */
 const HIDDEN_ON = ["/order/new", "/sign-in", "/admin"];
@@ -30,6 +31,7 @@ const HIDDEN_ON = ["/order/new", "/sign-in", "/admin"];
 export function MobileTabBar({ admin = false }: { admin?: boolean }) {
   const pathname = usePathname();
   const keyboardOpen = useKeyboardOpen();
+  const t = useT();
   if (HIDDEN_ON.some((p) => pathname.startsWith(p))) return null;
 
   return (
@@ -37,7 +39,7 @@ export function MobileTabBar({ admin = false }: { admin?: boolean }) {
       {/* Spacer so the last content scrolls clear of the bar. */}
       <div aria-hidden className="h-[calc(5.5rem+env(safe-area-inset-bottom))] md:hidden" />
       <nav
-        aria-label="Main"
+        aria-label={t("Main", "Utama")}
         className={cn(
           "fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 transition-[translate,opacity] duration-300 ease-(--ease-out-expo) md:hidden",
           keyboardOpen && "pointer-events-none translate-y-[150%] opacity-0",
@@ -52,7 +54,7 @@ export function MobileTabBar({ admin = false }: { admin?: boolean }) {
                 <li key={tab.href} className="flex flex-1 items-center justify-center">
                   <Link
                     href={tab.href}
-                    aria-label="Start an order"
+                    aria-label={t("Start an order", "Mula pesanan")}
                     className="grid size-12 place-items-center rounded-xl bg-white text-black shadow-[0_6px_24px_-6px_rgb(255_255_255/0.45)] transition-transform duration-200 active:scale-90"
                   >
                     <Icon className="size-5" strokeWidth={2.5} aria-hidden />
@@ -71,7 +73,7 @@ export function MobileTabBar({ admin = false }: { admin?: boolean }) {
                   )}
                 >
                   <Icon className="size-5" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
-                  {tab.label}
+                  {t(tab.label[0], tab.label[1])}
                   {active ? <span aria-hidden className="absolute top-1.5 size-1 rounded-full bg-brand" /> : null}
                 </Link>
               </li>

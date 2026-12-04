@@ -1,12 +1,14 @@
 import Link from "next/link";
+import { getT } from "@/i18n/server";
 
 /**
  * Compact segmented pill from the modal design, used as an in-page section
  * switcher. Plain anchor links: no JavaScript, and Lenis smooth-scrolls them.
  */
-export function SectionTabs({ items }: { items: { href: string; label: string }[] }) {
+export async function SectionTabs({ items }: { items: { href: string; label: string }[] }) {
+  const t = await getT();
   return (
-    <nav aria-label="On this page" className="inline-flex rounded-xl border border-white/10 bg-white/5 p-1 backdrop-blur-md">
+    <nav aria-label={t("On this page", "Dalam halaman ini")} className="inline-flex rounded-xl border border-white/10 bg-white/5 p-1 backdrop-blur-md">
       {items.map((item, i) => (
         <Link
           key={item.href}

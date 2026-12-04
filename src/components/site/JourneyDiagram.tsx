@@ -1,4 +1,6 @@
 import { FileCheck2, Link2, MapPin, PackageCheck, Plane, Wallet, type LucideIcon } from "lucide-react";
+import type { T } from "@/i18n/locale";
+import { getT } from "@/i18n/server";
 import { cn } from "@/lib/utils";
 
 // How an order travels, as a diagram: six stages, coloured by who acts, under
@@ -9,11 +11,16 @@ import { cn } from "@/lib/utils";
 
 type Actor = "you" | "us" | "partners";
 
-const ACTORS: Record<Actor, { label: string; chip: string; ring: string; dot: string }> = {
-  you: { label: "You", chip: "bg-sky-400/15 text-sky-200", ring: "border-sky-400/50 bg-sky-400/15 text-sky-200", dot: "bg-sky-400" },
+const actors = (t: T): Record<Actor, { label: string; chip: string; ring: string; dot: string }> => ({
+  you: { label: t("You", "Anda"), chip: "bg-sky-400/15 text-sky-200", ring: "border-sky-400/50 bg-sky-400/15 text-sky-200", dot: "bg-sky-400" },
   us: { label: "HaloHaul", chip: "bg-violet-400/15 text-violet-200", ring: "border-violet-400/50 bg-violet-400/15 text-violet-200", dot: "bg-violet-400" },
-  partners: { label: "Warehouse & shipping", chip: "bg-amber-400/15 text-amber-200", ring: "border-amber-400/50 bg-amber-400/15 text-amber-200", dot: "bg-amber-400" },
-};
+  partners: {
+    label: t("Warehouse & shipping", "Gudang & penghantaran"),
+    chip: "bg-amber-400/15 text-amber-200",
+    ring: "border-amber-400/50 bg-amber-400/15 text-amber-200",
+    dot: "bg-amber-400",
+  },
+});
 
 interface Stage {
   icon: LucideIcon;
@@ -21,22 +28,33 @@ interface Stage {
   body: string;
   actor: Actor;
   /** Where the stage happens. */
-  place: "Online" | "China" | "On the way" | "Malaysia";
+  place: string;
   /** Money moving at this stage, if any. */
   money?: string;
 }
 
-const STAGES: Stage[] = [
-  { icon: Link2, title: "Send your request", body: "A link, a photo, or what you need.", actor: "you", place: "Online" },
-  { icon: FileCheck2, title: "We check and quote", body: "Seller, stock and size, with every fee listed.", actor: "us", place: "Online" },
-  { icon: Wallet, title: "Accept and pay", body: "Nothing is bought until you do.", actor: "you", place: "Online", money: "Item + fee + top of the shipping range" },
-  { icon: PackageCheck, title: "We buy, it's checked", body: "The seller ships to our warehouse, which checks it.", actor: "us", place: "China" },
-  { icon: Plane, title: "Ships in a batch", body: "By air or sea with other students' orders.", actor: "partners", place: "On the way", money: "Weigh-in: any shipping difference settled" },
-  { icon: MapPin, title: "Collect it", body: "On campus, or by Lalamove.", actor: "you", place: "Malaysia" },
+const stages = (t: T): Stage[] => [
+  { icon: Link2, title: t("Send your request", "Hantar permintaan"), body: t("A link, a photo, or what you need.", "Pautan, gambar atau apa yang anda perlukan."), actor: "you", place: t("Online", "Dalam talian") },
+  { icon: FileCheck2, title: t("We check and quote", "Kami semak dan beri harga"), body: t("Seller, stock and size, with every fee listed.", "Penjual, stok dan saiz, dengan setiap caj disenaraikan."), actor: "us", place: t("Online", "Dalam talian") },
+  {
+    icon: Wallet,
+    title: t("Accept and pay", "Terima dan bayar"),
+    body: t("Nothing is bought until you do.", "Tiada apa yang dibeli selagi anda belum bayar."),
+    actor: "you",
+    place: t("Online", "Dalam talian"),
+    money: t("Item + fee + top of the shipping range", "Barang + caj + had atas anggaran penghantaran"),
+  },
+  { icon: PackageCheck, title: t("We buy, it's checked", "Kami beli, barang diperiksa"), body: t("The seller ships to our warehouse, which checks it.", "Penjual hantar ke gudang kami, yang akan memeriksanya."), actor: "us", place: "China" },
+  {
+    icon: Plane,
+    title: t("Ships in a batch", "Dihantar dalam batch"),
+    body: t("By air or sea with other students' orders.", "Melalui udara atau laut bersama pesanan pelajar lain."),
+    actor: "partners",
+    place: t("On the way", "Dalam perjalanan"),
+    money: t("Weigh-in: any shipping difference settled", "Timbangan: sebarang beza caj penghantaran diselesaikan"),
+  },
+  { icon: MapPin, title: t("Collect it", "Ambil barang"), body: t("On campus, or by Lalamove.", "Di kampus, atau melalui Lalamove."), actor: "you", place: "Malaysia" },
 ];
-
-/** Two rows of three on wider screens: online first, then the parcel's trip. */
-const ROWS = [STAGES.slice(0, 3), STAGES.slice(3)];
 
 /** Places in a row, with how many columns each spans. */
 function placesOf(row: Stage[]) {
@@ -50,7 +68,12 @@ function placesOf(row: Stage[]) {
 
 const SPAN = ["", "md:col-span-1", "md:col-span-2", "md:col-span-3"];
 
-export function JourneyDiagram() {
+export async function JourneyDiagram() {
+  const t = await getT();
+  const ACTORS = actors(t);
+  const STAGES = stages(t);
+  /** Two rows of three on wider screens: online first, then the parcel's trip. */
+  const ROWS = [STAGES.slice(0, 3), STAGES.slice(3)];
   return (
     <figure aria-labelledby="journey-caption">
       <div className="relative md:space-y-8">
@@ -112,7 +135,9 @@ export function JourneyDiagram() {
       </div>
 
       <figcaption id="journey-caption" className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/8 pt-4 text-xs text-white/55">
-        <span className="sr-only">How an order travels, in six stages. Colours show who does each one:</span>
+        <span className="sr-only">
+          {t("How an order travels, in six stages. Colours show who does each one:", "Perjalanan sesuatu pesanan, dalam enam peringkat. Warna menunjukkan siapa yang melakukan setiap satu:")}
+        </span>
         {(Object.keys(ACTORS) as Actor[]).map((k) => (
           <span key={k} className="inline-flex items-center gap-1.5">
             <span aria-hidden className={cn("size-2 rounded-full", ACTORS[k].dot)} />
@@ -121,7 +146,7 @@ export function JourneyDiagram() {
         ))}
         <span className="inline-flex items-center gap-1.5">
           <Wallet className="size-3.5 text-emerald-300" aria-hidden />
-          Money changes hands
+          {t("Money changes hands", "Bayaran berlaku")}
         </span>
       </figcaption>
     </figure>

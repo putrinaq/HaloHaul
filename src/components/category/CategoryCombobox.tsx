@@ -5,6 +5,9 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type R
 import { CategoryIcon } from "@/components/admin/CategoryIcon";
 import type { CategoryListItem } from "@/domain/categoryApi";
 import { searchCategories } from "@/domain/categorySearch";
+import { useLocale, useT } from "@/i18n/client";
+import type { T } from "@/i18n/locale";
+import { trMessage } from "@/i18n/messages";
 import { cn } from "@/lib/utils";
 
 // A searchable category picker (the "Select2" kind), built on the WAI-ARIA
@@ -32,11 +35,14 @@ export interface CategoryComboboxProps {
 }
 
 /** "Chest · Shoulder width · Arm length +1 more", or what else the form asks. */
-export function measurementSummary(c: Pick<CategoryListItem, "measurements" | "fieldCount">): string {
+export function measurementSummary(c: Pick<CategoryListItem, "measurements" | "fieldCount">, t: T = (en) => en): string {
   const labels = c.measurements.map((m) => m.label);
-  if (labels.length === 0) return c.fieldCount > 0 ? `${c.fieldCount} detail${c.fieldCount === 1 ? "" : "s"} to fill in` : "Nothing to fill in";
+  if (labels.length === 0)
+    return c.fieldCount > 0
+      ? t(`${c.fieldCount} detail${c.fieldCount === 1 ? "" : "s"} to fill in`, `${c.fieldCount} butiran untuk diisi`)
+      : t("Nothing to fill in", "Tiada apa untuk diisi");
   const shown = labels.slice(0, 3).join(" · ");
-  return labels.length > 3 ? `${shown} +${labels.length - 3} more` : shown;
+  return labels.length > 3 ? `${shown} ${t(`+${labels.length - 3} more`, `+${labels.length - 3} lagi`)}` : shown;
 }
 
 function Highlighted({ text, ranges }: { text: string; ranges: Array<[number, number]> }) {
@@ -71,6 +77,8 @@ export function CategoryCombobox(props: CategoryComboboxProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const t = useT();
+  const locale = useLocale();
   const [active, setActive] = useState(0);
 
   const selected = useMemo(() => categories?.find((c) => c.key === value) ?? null, [categories, value]);
@@ -176,9 +184,9 @@ export function CategoryCombobox(props: CategoryComboboxProps) {
     ? ""
     : query.trim()
       ? realMatches === 0
-        ? `No category matches “${query.trim()}”.`
-        : `${realMatches} ${realMatches === 1 ? "category matches" : "categories match"}.`
-      : `${categories.length} categories.`;
+        ? t(`No category matches “${query.trim()}”.`, `Tiada kategori yang sepadan dengan “${query.trim()}”.`)
+        : t(`${realMatches} ${realMatches === 1 ? "category matches" : "categories match"}.`, `${realMatches} kategori sepadan.`)
+      : t(`${categories.length} categories.`, `${categories.length} kategori.`);
 
   return (
     <div className="relative">
@@ -202,7 +210,7 @@ export function CategoryCombobox(props: CategoryComboboxProps) {
           spellCheck={false}
           enterKeyHint="search"
           value={shownText}
-          placeholder={open && selected ? selected.name : (props.placeholder ?? "Search categories, e.g. shoes, kasut, 鞋")}
+          placeholder={open && selected ? selected.name : (props.placeholder ?? t("Search categories, e.g. shoes, kasut, 鞋", "Cari kategori, cth. kasut, shoes, 鞋"))}
           onFocus={openList}
           onClick={openList}
           onBlur={close}
@@ -220,7 +228,7 @@ export function CategoryCombobox(props: CategoryComboboxProps) {
         <button
           type="button"
           tabIndex={-1}
-          aria-label={open ? "Close the list" : "Show all categories"}
+          aria-label={open ? t("Close the list", "Tutup senarai") : t("Show all categories", "Tunjuk semua kategori")}
           // Keep focus in the input; clicking toggles the list.
           onMouseDown={(e) => {
             e.preventDefault();
@@ -235,15 +243,15 @@ export function CategoryCombobox(props: CategoryComboboxProps) {
 
       {/* Result count and load state, read out as they change. */}
       <p id={statusId} role="status" className="sr-only">
-        {loading ? "Loading categories." : error ? error : open ? resultsText : ""}
+        {loading ? t("Loading categories.", "Memuatkan kategori.") : error ? trMessage(error, locale) : open ? resultsText : ""}
       </p>
 
       {error && !loading ? (
         <p className="mt-2 flex items-center gap-3 text-sm text-destructive">
-          {error}
+          {trMessage(error, locale)}
           <button type="button" onClick={onRetry} className="inline-flex items-center gap-1.5 text-foreground underline underline-offset-2">
             <RotateCw className="size-3.5" aria-hidden />
-            Try again
+            {t("Try again", "Cuba lagi")}
           </button>
         </p>
       ) : null}
@@ -257,13 +265,15 @@ export function CategoryCombobox(props: CategoryComboboxProps) {
         {loading ? (
           <p className="flex items-center gap-2 px-4 py-3 text-sm text-muted-foreground">
             <LoaderCircle className="size-4 animate-spin" aria-hidden />
-            Loading categories…
+            {t("Loading categories…", "Memuatkan kategori…")}
           </p>
         ) : null}
         {categories && query.trim() && realMatches === 0 ? (
-          <p className="px-4 pt-3 pb-1 text-sm text-muted-foreground">No category matches “{query.trim()}”.</p>
+          <p className="px-4 pt-3 pb-1 text-sm text-muted-foreground">
+            {t(`No category matches “${query.trim()}”.`, `Tiada kategori yang sepadan dengan “${query.trim()}”.`)}
+          </p>
         ) : null}
-        <ul id={listboxId} role="listbox" aria-label="Categories" className="max-h-[min(22rem,50dvh)] overflow-y-auto overscroll-contain p-1.5">
+        <ul id={listboxId} role="listbox" aria-label={t("Categories", "Kategori")} className="max-h-[min(22rem,50dvh)] overflow-y-auto overscroll-contain p-1.5">
           {rows.map((row, i) => {
             const isActive = activeRow?.item.key === row.item.key;
             const isSelected = row.item.key === value;
@@ -286,16 +296,16 @@ export function CategoryCombobox(props: CategoryComboboxProps) {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-foreground">
-                    {row.fallback ? <span className="font-normal text-muted-foreground">Can&apos;t find it? </span> : null}
+                    {row.fallback ? <span className="font-normal text-muted-foreground">{t("Can't find it? ", "Tak jumpa? ")}</span> : null}
                     <Highlighted text={row.item.name} ranges={row.highlight} />
                   </span>
                   <span className="block truncate text-xs text-muted-foreground">
                     {row.via ? (
                       <>
-                        Also: <span className="text-foreground/80">{row.via}</span> ·{" "}
+                        {t("Also:", "Juga:")} <span className="text-foreground/80">{row.via}</span> ·{" "}
                       </>
                     ) : null}
-                    {measurementSummary(row.item)}
+                    {measurementSummary(row.item, t)}
                   </span>
                 </span>
                 {isSelected ? <Check className="size-4 shrink-0 text-sky-300" aria-hidden /> : null}

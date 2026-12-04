@@ -42,7 +42,7 @@ export function RibbonVideo({ className }: { className?: string }) {
     <div
       aria-hidden
       className={cn(
-        "pointer-events-none absolute inset-x-0 overflow-hidden mask-[linear-gradient(to_bottom,transparent,#000_12%,#000_60%,transparent)]",
+        "ribbon pointer-events-none absolute inset-x-0 overflow-hidden mask-[linear-gradient(to_bottom,transparent,#000_12%,#000_60%,transparent)]",
         className,
       )}
     >

@@ -3,6 +3,7 @@
 import { Eye, EyeOff, KeyRound } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { PASSWORD_MAX, PASSWORD_MIN, passwordStrength } from "@/domain/sanitize";
+import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 // Fields shared by the student and the admin sign-in forms.
@@ -75,7 +76,8 @@ export function PasswordField({
   const [visible, setVisible] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
   const [strength, setStrength] = useState<0 | 1 | 2 | 3 | 4>(0);
-  const labels = ["", "Too weak", "Okay", "Good", "Strong"];
+  const t = useT();
+  const labels = ["", t("Too weak", "Terlalu lemah"), t("Okay", "Boleh"), t("Good", "Baik"), t("Strong", "Kuat")];
 
   return (
     <div>
@@ -106,7 +108,7 @@ export function PasswordField({
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          aria-label={visible ? "Hide password" : "Show password"}
+          aria-label={visible ? t("Hide password", "Sembunyi kata laluan") : t("Show password", "Tunjuk kata laluan")}
           aria-pressed={visible}
           className="absolute top-1/2 right-2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-white/50 transition-colors hover:bg-white/10 hover:text-white"
         >
@@ -132,7 +134,7 @@ export function PasswordField({
       ) : null}
       {capsLock ? (
         <p id={`${id}-caps`} className="mt-1.5 text-xs text-warning">
-          Caps Lock is on.
+          {t("Caps Lock is on.", "Caps Lock sedang aktif.")}
         </p>
       ) : null}
       <FieldMessage id={errorId} message={error} />

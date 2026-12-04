@@ -1,15 +1,31 @@
 import { Check } from "lucide-react";
 import type { OrderStatus, ShippingMode } from "@/domain/enums";
 import { journeyProgress } from "@/domain/journey";
-import { STATUS_LABELS } from "@/domain/labels";
+import { siteLabels } from "@/domain/labels";
+import { translator, type Locale } from "@/i18n/locale";
 import { fmtDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+
+/** The milestone titles from domain/journey.ts, in BM. */
+const MILESTONES_MS: Record<string, string> = {
+  "Request received": "Permintaan diterima",
+  "Quote & payment": "Sebut harga & bayaran",
+  "Bought from seller": "Dibeli daripada penjual",
+  "Warehouse & quality check": "Gudang & pemeriksaan kualiti",
+  "Shipped to Malaysia": "Dihantar ke Malaysia",
+  "Arrived in Malaysia": "Sampai di Malaysia",
+  "Ready for pickup": "Sedia untuk diambil",
+  Collected: "Sudah diambil",
+  Delivered: "Sudah dihantar",
+};
 
 export function Timeline({
   status,
   mode,
   history,
+  locale,
 }: {
+  locale: Locale;
   status: OrderStatus;
   mode: ShippingMode;
   history: Array<{ toStatus: OrderStatus; note: string | null; createdAt: Date }>;
@@ -19,9 +35,11 @@ export function Timeline({
     mode,
     history.map((h) => h.toStatus).filter((s) => s !== "cancelled" && s !== "rejected"),
   );
+  const t = translator(locale);
+  const STATUS_LABELS = siteLabels(locale).status;
   return (
     <section className="rounded-2xl bg-card p-5">
-      <h2 className="font-medium">Progress</h2>
+      <h2 className="font-medium">{t("Progress", "Kemajuan")}</h2>
       <ol className="mt-4 space-y-0">
         {steps.map((s, i) => {
           const reached = history.filter((h) => s.statuses.includes(h.toStatus));
@@ -45,9 +63,9 @@ export function Timeline({
                 {s.state === "done" ? <Check className="size-3.5" /> : null}
               </span>
               <div className={cn("text-sm", s.state === "upcoming" && "text-muted-foreground")}>
-                <p className="font-medium">{s.title}</p>
+                <p className="font-medium">{locale === "ms" ? (MILESTONES_MS[s.title] ?? s.title) : s.title}</p>
                 {s.state === "current" ? <p className="text-muted-foreground">{STATUS_LABELS[status].detail}</p> : null}
-                {last ? <p className="text-xs text-muted-foreground">{fmtDateTime(last.createdAt)}</p> : null}
+                {last ? <p className="text-xs text-muted-foreground">{fmtDateTime(last.createdAt, locale)}</p> : null}
               </div>
             </li>
           );

@@ -1,5 +1,6 @@
 import type { OrderStatus } from "@/domain/enums";
-import { STATUS_LABELS } from "@/domain/labels";
+import { siteLabels } from "@/domain/labels";
+import type { Locale } from "@/i18n/locale";
 import { cn } from "@/lib/utils";
 
 const TONE: Partial<Record<OrderStatus, string>> = {
@@ -12,10 +13,10 @@ const TONE: Partial<Record<OrderStatus, string>> = {
   cancelled: "bg-white/10 text-muted-foreground",
 };
 
-export function StatusBadge({ status, className }: { status: OrderStatus; className?: string }) {
+export function StatusBadge({ status, locale, className }: { status: OrderStatus; locale: Locale; className?: string }) {
   return (
     <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium", TONE[status] ?? "bg-white/10", className)}>
-      {STATUS_LABELS[status].title}
+      {siteLabels(locale).status[status].title}
     </span>
   );
 }
