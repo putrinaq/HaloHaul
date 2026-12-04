@@ -2,9 +2,10 @@
 
 import { Check, ChevronDown, ImagePlus, Lock, Star } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import type { PaymentPurpose } from "@/domain/enums";
 import { formatCny, formatMyr } from "@/domain/money";
+import { IMAGE_ACCEPT, pickImages, useImageDrop } from "@/lib/useImageDrop";
 import { cn } from "@/lib/utils";
 import {
   acceptQuoteAction,
@@ -223,6 +224,19 @@ export function PayPanel({
   const [uploading, setUploading] = useState(false);
   const { pending, error, run } = useRun();
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const duitNowFold = useRef<HTMLDetailsElement>(null);
+  const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+  useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview]);
+
+  function takeScreenshot(files: File[]) {
+    const { images, error: skipped } = pickImages(files);
+    setUploadError(images.length ? null : skipped);
+    if (!images.length) return;
+    setFile(images[0]);
+    // Pasted or dropped while DuitNow is folded away under "Pay online": show where it went.
+    if (duitNowFold.current) duitNowFold.current.open = true;
+  }
+  const { ref: dropZone, dragging, dropProps } = useImageDrop<HTMLLabelElement>(takeScreenshot, uploadsEnabled && !waiting && !uploading && !pending);
 
   async function send() {
     if (!file) return setUploadError("Add a screenshot of the payment.");
@@ -265,11 +279,38 @@ export function PayPanel({
               <input value={reference} onChange={(e) => setReference(e.target.value)} className="h-11 w-full rounded-lg border border-input bg-transparent px-3" />
             </label>
           </div>
-          <label htmlFor={id} className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-white/25 px-4 text-sm hover:border-white/50">
-            <ImagePlus className="size-5 shrink-0" aria-hidden />
-            {file ? file.name : "Add the payment screenshot"}
+          <label
+            ref={dropZone}
+            {...dropProps}
+            htmlFor={id}
+            className={cn(
+              "flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-dashed px-4 py-2 text-sm transition-colors hover:border-white/50",
+              dragging ? "border-white/60 bg-white/5" : "border-white/25",
+            )}
+          >
+            {preview ? (
+              // eslint-disable-next-line @next/next/no-img-element -- local object URL of the chosen file
+              <img src={preview} alt="" className="size-10 shrink-0 rounded-md object-cover" />
+            ) : (
+              <ImagePlus className="size-5 shrink-0" aria-hidden />
+            )}
+            <span className="min-w-0 flex-1">
+              {dragging ? (
+                "Drop the screenshot here"
+              ) : file ? (
+                <>
+                  <span className="block truncate">{file.name}</span>
+                  <span className="text-xs text-muted-foreground">Choose a different one</span>
+                </>
+              ) : (
+                <>
+                  Add the payment screenshot
+                  <span className="hidden text-xs text-muted-foreground pointer-fine:block">or drag it here, or paste it</span>
+                </>
+              )}
+            </span>
           </label>
-          <input id={id} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          <input id={id} type="file" accept={IMAGE_ACCEPT} className="sr-only" onChange={(e) => takeScreenshot([...(e.target.files ?? [])])} />
           <button type="button" onClick={send} disabled={pending || uploading} className={payOnline ? "btn-secondary w-full" : "btn-primary w-full"}>
             {uploading ? "Uploading…" : pending ? "Sending…" : "Send proof of payment"}
           </button>
@@ -301,7 +342,7 @@ export function PayPanel({
           {payOnline ? (
             <>
               <PayOnline orderId={orderId} purpose={purpose} amountDueSen={amountDueSen} />
-              <details className="group rounded-xl border border-white/12 [&_summary::-webkit-details-marker]:hidden">
+              <details ref={duitNowFold} className="group rounded-xl border border-white/12 [&_summary::-webkit-details-marker]:hidden">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 text-sm">
                   Pay by DuitNow transfer instead
                   <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />

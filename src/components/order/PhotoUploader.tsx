@@ -3,6 +3,7 @@
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { uploadImage } from "@/lib/uploadImage";
+import { IMAGE_ACCEPT, pickImages, useImageDrop } from "@/lib/useImageDrop";
 import { cn } from "@/lib/utils";
 
 /**
@@ -28,6 +29,8 @@ export function PhotoUploader({
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const room = max - value.length - busy;
+  const { ref, dragging, dropProps } = useImageDrop((files) => void onFiles(files), enabled && room > 0);
 
   if (!enabled) {
     return (
@@ -37,12 +40,12 @@ export function PhotoUploader({
     );
   }
 
-  async function onFiles(files: FileList | null) {
-    if (!files) return;
-    setError(null);
-    const room = max - value.length;
-    const chosen = Array.from(files).slice(0, room);
-    if (files.length > room) setError(`Up to ${max} photos.`);
+  async function onFiles(files: File[]) {
+    const { images, error: skipped } = pickImages(files);
+    setError(skipped);
+    if (images.length === 0) return;
+    const chosen = images.slice(0, Math.max(0, room));
+    if (images.length > chosen.length) setError(`Up to ${max} photos.`);
     setBusy((n) => n + chosen.length);
     // In parallel; the photos keep the order they were picked in.
     const results = await Promise.allSettled(
@@ -63,7 +66,11 @@ export function PhotoUploader({
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-3">
+      <div
+        ref={ref}
+        {...dropProps}
+        className={cn("-m-2 flex flex-wrap gap-3 rounded-xl p-2 transition-colors", dragging && "bg-white/5 outline-2 outline-white/40 outline-dashed")}
+      >
         {value.map((key) => (
           <div key={key} className="relative size-24 overflow-hidden rounded-lg bg-muted">
             {previews[key] ? (
@@ -96,7 +103,7 @@ export function PhotoUploader({
             )}
           >
             <span className="flex flex-col items-center gap-1 text-xs">
-              <ImagePlus className="size-5" /> Add photo
+              <ImagePlus className="size-5" /> {dragging ? "Drop here" : "Add photo"}
             </span>
           </button>
         ) : null}
@@ -104,12 +111,15 @@ export function PhotoUploader({
       <input
         ref={input}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept={IMAGE_ACCEPT}
         multiple
         hidden
-        onChange={(e) => onFiles(e.target.files)}
+        onChange={(e) => void onFiles([...(e.target.files ?? [])])}
       />
-      <p className="text-xs text-muted-foreground">JPEG, PNG or WebP, up to 10 MB each. Location data is removed.</p>
+      <p className="text-xs text-muted-foreground">
+        <span className="hidden pointer-fine:inline">Drag photos here or paste a screenshot. </span>
+        JPEG, PNG or WebP, up to 10 MB each. Location data is removed.
+      </p>
       {error ? (
         <p role="alert" className="text-sm text-destructive">
           {error}

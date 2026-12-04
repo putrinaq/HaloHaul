@@ -3,6 +3,8 @@
 import { ImagePlus, X } from "lucide-react";
 import { useId, useState } from "react";
 import { uploadImage } from "@/lib/uploadImage";
+import { IMAGE_ACCEPT, pickImages, useImageDrop } from "@/lib/useImageDrop";
+import { cn } from "@/lib/utils";
 
 export interface UploadedImage {
   key: string;
@@ -32,13 +34,16 @@ export function ImagesInput({
   const id = useId();
   const [busy, setBusy] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const room = Math.max(0, max - value.length - busy);
+  const { ref, dragging, dropProps } = useImageDrop<HTMLUListElement>((files) => void add(files), room > 0);
 
-  async function add(files: FileList | null) {
-    if (!files?.length) return;
-    setError(null);
-    const room = Math.max(0, max - value.length);
-    const picked = [...files].slice(0, room);
-    setBusy(picked.length);
+  async function add(files: File[]) {
+    const { images, error: skipped } = pickImages(files);
+    setError(skipped);
+    if (images.length === 0) return;
+    const picked = images.slice(0, room);
+    if (images.length > picked.length) setError(max === 1 ? "One image only." : `Up to ${max} images.`);
+    setBusy((n) => n + picked.length);
     // In parallel; the images keep the order they were picked in.
     const results = await Promise.allSettled(
       picked.map((file) => uploadImage(file, "/api/admin/uploads", { purpose }).finally(() => setBusy((n) => n - 1))),
@@ -53,7 +58,11 @@ export function ImagesInput({
 
   return (
     <div>
-      <ul className="flex flex-wrap gap-2">
+      <ul
+        ref={ref}
+        {...dropProps}
+        className={cn("-m-1.5 flex flex-wrap gap-2 rounded-xl p-1.5 transition-colors", dragging && "bg-white/5 outline-2 outline-white/40 outline-dashed")}
+      >
         {value.map((img) => (
           <li key={img.key} className="relative">
             {/* eslint-disable-next-line @next/next/no-img-element -- short-lived presigned URL */}
@@ -78,22 +87,23 @@ export function ImagesInput({
               className="flex size-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-white/25 text-xs text-white/60 transition-colors hover:border-white/50 hover:text-white"
             >
               <ImagePlus className="size-5" aria-hidden />
-              {label}
+              {dragging ? "Drop here" : label}
             </label>
             <input
               id={id}
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept={IMAGE_ACCEPT}
               multiple={max > 1}
               className="sr-only"
               onChange={(e) => {
-                void add(e.target.files);
+                void add([...(e.target.files ?? [])]);
                 e.target.value = "";
               }}
             />
           </li>
         ) : null}
       </ul>
+      {value.length + busy < max ? <p className="mt-2 hidden text-xs text-white/50 pointer-fine:block">Or drag images here, or paste one.</p> : null}
       {error ? (
         <p role="alert" className="mt-2 text-xs text-destructive">
           {error}
