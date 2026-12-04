@@ -71,7 +71,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/payme
                 <li key={p.id} className="admin-card flex gap-3 p-4 text-sm">
                   {img ? (
                     <a href={img.full} target="_blank" rel="noopener noreferrer" className="shrink-0">
-                      {/* eslint-disable-next-line @next/next/no-img-element -- short-lived presigned URL */}
+                      {/* eslint-disable-next-line @next/next/no-img-element -- redirects to a signed storage URL */}
                       <img src={img.thumb} alt="Payment proof" className="size-20 rounded-xl object-cover" />
                     </a>
                   ) : (

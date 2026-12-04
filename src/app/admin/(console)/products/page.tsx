@@ -52,7 +52,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/produ
             return (
               <li key={p.id} className="admin-card flex flex-col overflow-hidden">
                 {img ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- short-lived presigned URL
+                  // eslint-disable-next-line @next/next/no-img-element -- redirects to a signed storage URL
                   <img src={img.thumb} alt="" className="aspect-[4/3] w-full object-cover" />
                 ) : (
                   <div className="grid aspect-[4/3] w-full place-items-center bg-white/5 text-sm text-white/40">No photo</div>

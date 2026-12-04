@@ -44,14 +44,19 @@ export function isImageKey(key: string): boolean {
   return isAdminImageKey(key) || new RegExp(`^photos/[A-Za-z0-9_-]{8,64}/${UUID_RE}\\.webp$`).test(key);
 }
 
+/** The admin's stable link to an image (see app/api/admin/images): it signs a fresh URL on every open. */
+export function adminImagePath(key: string): string {
+  return `/api/admin/images/${key}`;
+}
+
 /**
- * Admin-side image URLs (full size + thumbnail) for keys the admin may see —
+ * Admin-side image links (full size + thumbnail) for keys the admin may see —
  * any student photo or admin image. Null without storage or for a bad key.
+ * They never expire, so a page left open still opens its photos.
  */
 export async function imageUrls(store: ObjectStore | null, key: string): Promise<{ full: string; thumb: string } | null> {
   if (!store || !isImageKey(key)) return null;
-  const [full, thumb] = await Promise.all([store.presignGet(key, GET_EXPIRES_S), store.presignGet(thumbKey(key), GET_EXPIRES_S)]);
-  return { full, thumb };
+  return { full: adminImagePath(key), thumb: adminImagePath(thumbKey(key)) };
 }
 
 export async function imageUrlMap(store: ObjectStore | null, keys: readonly string[]): Promise<Record<string, { full: string; thumb: string }>> {

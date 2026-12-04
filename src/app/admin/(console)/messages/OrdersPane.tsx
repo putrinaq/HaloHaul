@@ -52,7 +52,7 @@ export function OrdersPane({ thread, photos }: { thread: Thread; photos: Record<
                       <span className="flex gap-3">
                         <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-white/5 text-white/35">
                           {photo ? (
-                            // eslint-disable-next-line @next/next/no-img-element -- short-lived presigned URL
+                            // eslint-disable-next-line @next/next/no-img-element -- redirects to a signed storage URL
                             <img src={photo.thumb} alt="" className="size-full object-cover" />
                           ) : (
                             <Package className="size-5" aria-hidden />

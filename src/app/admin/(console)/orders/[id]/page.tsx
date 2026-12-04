@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { getOrderForAdmin } from "@/server/data/admin";
 import { getSettings } from "@/server/data/catalog";
 import { getCatalog } from "@/server/data/categories";
-import { GET_EXPIRES_S, imageUrlMap, isImageKey, printKey } from "@/server/photos";
+import { adminImagePath, imageUrlMap, isImageKey, printKey } from "@/server/photos";
 import { requireAdmin } from "@/server/session";
 import { getPhotoStore } from "@/server/storage";
 import { DrawerButton, OverflowMenu, PrimaryAction, Section, WhatsAppButton } from "./OrderControls";
@@ -68,9 +68,7 @@ async function load(id: string) {
   // A custom-made order's designs have a full-size copy for the maker (see uploads.ts).
   const prints: Record<string, string> =
     store && order.pathType === "custom"
-      ? Object.fromEntries(
-          await Promise.all(order.referencePhotoKeys.filter(isImageKey).map(async (k) => [k, await store.presignGet(printKey(k), GET_EXPIRES_S)] as const)),
-        )
+      ? Object.fromEntries(order.referencePhotoKeys.filter(isImageKey).map((k) => [k, adminImagePath(printKey(k))]))
       : {};
   return { detail, catalog, settings, images: await imageUrlMap(store, keys), prints, now: Date.now() };
 }
@@ -200,7 +198,7 @@ async function OrderDetail({ params }: { params: PageProps<"/admin/orders/[id]">
                   {detail.options.map((o) => (
                     <li key={o.id} className={cn("flex gap-3 rounded-xl border border-white/10 p-3", o.isSelected && "border-sky-400/50 bg-sky-500/5")}>
                       {o.photoKey && images[o.photoKey] ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- short-lived presigned URL
+                        // eslint-disable-next-line @next/next/no-img-element -- redirects to a signed storage URL
                         <img src={images[o.photoKey].thumb} alt="" className="size-14 shrink-0 rounded-lg object-cover" />
                       ) : null}
                       <div className="min-w-0">
@@ -376,7 +374,7 @@ async function OrderDetail({ params }: { params: PageProps<"/admin/orders/[id]">
                   <li key={p.id} className="flex items-center gap-3">
                     {p.proofPhotoKey && images[p.proofPhotoKey] ? (
                       <a href={images[p.proofPhotoKey].full} target="_blank" rel="noopener noreferrer">
-                        {/* eslint-disable-next-line @next/next/no-img-element -- short-lived presigned URL */}
+                        {/* eslint-disable-next-line @next/next/no-img-element -- redirects to a signed storage URL */}
                         <img src={images[p.proofPhotoKey].thumb} alt="Payment proof" className="size-10 rounded-lg object-cover" />
                       </a>
                     ) : null}
@@ -480,7 +478,7 @@ function Photos({
       {shown.map((k, i) => (
         <li key={k}>
           <a href={images[k].full} target="_blank" rel="noopener noreferrer" title="Open full size">
-            {/* eslint-disable-next-line @next/next/no-img-element -- short-lived presigned URL */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- redirects to a signed storage URL */}
             <img src={images[k].thumb} alt={`${label} ${i + 1}`} className="size-24 rounded-xl border border-white/10 object-cover" />
           </a>
           {prints[k] ? (
