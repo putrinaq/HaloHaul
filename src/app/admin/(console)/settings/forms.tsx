@@ -251,12 +251,29 @@ export function StoreForm({ settings, qr }: { settings: Settings; qr: UploadedIm
       <Field label="Payment note (shown under the QR)" htmlFor={`${id}-pn`}>
         <textarea id={`${id}-pn`} rows={2} value={v.paymentNote} onChange={(e) => setV({ ...v, paymentNote: e.target.value })} className="admin-input" />
       </Field>
-      <Field label="Business name" htmlFor={`${id}-bn`}>
+      <p className="pt-2 text-sm text-white/60">
+        Business details: shown in the site footer, on Contact, the Refund Policy, the Terms and the Privacy Policy. Leave a field empty to hide it.
+      </p>
+      <Field label="Business name" htmlFor={`${id}-bn`} hint="The name the site trades as, e.g. Halo Haul.">
         <input id={`${id}-bn`} value={v.businessName} onChange={(e) => setV({ ...v, businessName: e.target.value })} className="admin-input" />
       </Field>
-      <Field label="Business details (on receipts)" htmlFor={`${id}-bd`} hint="Registration number, address, contact.">
-        <textarea id={`${id}-bd`} rows={4} value={v.businessDetails} onChange={(e) => setV({ ...v, businessDetails: e.target.value })} className="admin-input" />
+      <Field label="Registered name (SSM)" htmlFor={`${id}-rn`} hint="Exactly as on your SSM certificate.">
+        <input id={`${id}-rn`} value={v.registeredName} onChange={(e) => setV({ ...v, registeredName: e.target.value })} className="admin-input" />
       </Field>
+      <Field label="SSM registration no." htmlFor={`${id}-ssm`} hint="e.g. 202603316299 (TR0354258-K)">
+        <input id={`${id}-ssm`} value={v.registrationNo} onChange={(e) => setV({ ...v, registrationNo: e.target.value })} className="admin-input" />
+      </Field>
+      <Field label="Business address" htmlFor={`${id}-ad`} hint="Public. One line per line of the address.">
+        <textarea id={`${id}-ad`} rows={3} value={v.address} onChange={(e) => setV({ ...v, address: e.target.value })} className="admin-input" />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Contact email" htmlFor={`${id}-em`}>
+          <input id={`${id}-em`} type="email" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} className="admin-input" />
+        </Field>
+        <Field label="WhatsApp / phone" htmlFor={`${id}-ph`} hint="A Malaysian mobile gets a WhatsApp button.">
+          <input id={`${id}-ph`} type="tel" value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} className="admin-input" />
+        </Field>
+      </div>
       <ErrorNote message={error} />
     </Card>
   );

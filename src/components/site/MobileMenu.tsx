@@ -27,11 +27,13 @@ const menu = (t: T): Array<MenuLink | { id: string; title: string; links: MenuLi
   },
   { href: "/catalogue", label: t("What people bought", "Apa yang orang beli") },
   { href: "/shipping", label: t("Shipping schedule", "Jadual penghantaran") },
+  { href: "/contact", label: t("Contact us", "Hubungi kami") },
   {
     id: "legal",
     title: t("Legal", "Perundangan"),
     links: [
       { href: "/terms", label: t("Terms & Conditions", "Terma & Syarat") },
+      { href: "/refund-policy", label: t("Refund Policy", "Polisi Bayaran Balik") },
       { href: "/privacy", label: t("Privacy Policy", "Dasar Privasi") },
     ],
   },

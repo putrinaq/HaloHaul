@@ -169,7 +169,7 @@ function groups(s: Settings, online: boolean): Group[] {
         {
           q: "Can I cancel?",
           a: "Free of charge before you pay. After paying, until we buy the item, with a full refund. Once it's bought, contact us and we'll see what the seller allows.",
-          link: { href: "/terms#cancellation", label: "Cancellation terms" },
+          link: { href: "/refund-policy#cancellation", label: "Refund policy" },
         },
         {
           q: "What if my item arrives wrong or damaged?",
@@ -415,7 +415,7 @@ function groupsMs(s: Settings, online: boolean): Group[] {
         {
           q: "Boleh saya batalkan?",
           a: "Percuma sebelum anda bayar. Selepas bayar, sehingga kami beli barang itu, dengan bayaran balik penuh. Selepas dibeli, hubungi kami dan kami akan lihat apa yang penjual benarkan.",
-          link: { href: "/terms#cancellation", label: "Terma pembatalan" },
+          link: { href: "/refund-policy#cancellation", label: "Polisi bayaran balik" },
         },
         {
           q: "Bagaimana jika barang saya salah atau rosak?",

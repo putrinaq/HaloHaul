@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
-import { BusinessDetails, LegalPage, type LegalSection } from "@/components/site/LegalPage";
+import { BusinessCard, loadBusiness } from "@/components/site/Business";
+import { LegalPage, type LegalSection } from "@/components/site/LegalPage";
+import type { Business } from "@/domain/business";
 import type { T } from "@/i18n/locale";
 import { getT } from "@/i18n/server";
 
@@ -20,7 +21,10 @@ export async function generateMetadata(): Promise<Metadata> {
 // The Act asks for this notice in Malay as well as English. Have both
 // reviewed by someone qualified in Malaysian law before relying on them.
 
-const sections = (t: T): LegalSection[] => [
+// The contact details are in the page's HTML, not streamed in behind "Loading…".
+export const instant = false;
+
+const sections = (t: T, business: Business): LegalSection[] => [
   {
     id: "who",
     title: t("Who we are", "Siapa kami"),
@@ -32,9 +36,7 @@ const sections = (t: T): LegalSection[] => [
             "HaloHaul ialah pengguna data yang bertanggungjawab atas data peribadi anda di bawah Akta Perlindungan Data Peribadi 2010 (PDPA) Malaysia. Dasar ini menerangkan apa yang kami kumpul, sebabnya, dengan siapa kami kongsi dan hak anda. Hubungi:",
           )}
         </p>
-        <Suspense fallback={<p>{t("Loading…", "Memuatkan…")}</p>}>
-          <BusinessDetails />
-        </Suspense>
+        <BusinessCard business={business} />
       </>
     ),
   },
@@ -351,7 +353,7 @@ const sections = (t: T): LegalSection[] => [
 ];
 
 export default async function PrivacyPage() {
-  const t = await getT();
+  const [t, business] = await Promise.all([getT(), loadBusiness()]);
   return (
     <LegalPage
       title={t("Privacy Policy", "Dasar Privasi")}
@@ -364,7 +366,7 @@ export default async function PrivacyPage() {
         null,
         "Ini terjemahan Bahasa Melayu bagi dasar privasi kami. Jika terdapat sebarang perbezaan antara versi Bahasa Inggeris dan Bahasa Melayu, versi Bahasa Inggeris akan diguna pakai.",
       )}
-      sections={sections(t)}
+      sections={sections(t, business)}
     />
   );
 }

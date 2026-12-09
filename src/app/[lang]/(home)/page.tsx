@@ -10,8 +10,11 @@ import { ScrollScope } from "@/components/motion/ScrollScope";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 
-// Static sections prerender into the shell; countdowns and the showcase read
-// the database at request time and stream in behind their boundaries.
+// The footer reads the business details (Settings → Store) outside <Suspense>,
+// so they're in the HTML of every page, for people and for tools that don't run
+// JavaScript (payment-gateway reviews). That makes these pages wait for them.
+export const instant = false;
+// Countdowns and the showcase still stream in behind their own boundaries.
 // <ScrollScope> registers the page's scroll animations, including streamed ones.
 export default function HomePage() {
   return (

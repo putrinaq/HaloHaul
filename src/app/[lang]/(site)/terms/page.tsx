@@ -1,13 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Suspense } from "react";
-import { BusinessDetails, LegalPage, type LegalSection } from "@/components/site/LegalPage";
+import { BusinessCard } from "@/components/site/Business";
+import { LegalPage, type LegalSection } from "@/components/site/LegalPage";
 import { getDb } from "@/db/client";
+import { businessOf, type Business } from "@/domain/business";
+import type { Settings } from "@/domain/settings";
 import type { T } from "@/i18n/locale";
 import { getT } from "@/i18n/server";
 import { formatMyr } from "@/lib/format";
 import { getRestrictedKeywords, getSettings } from "@/server/data/catalog";
+
+// Everything here, settings included, is in the page's HTML: nothing streams in
+// behind a "Loading…" placeholder, which tools that don't run JavaScript (like a
+// payment-gateway review) would see instead of the details.
+export const instant = false;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -23,8 +30,13 @@ export async function generateMetadata(): Promise<Metadata> {
 // Have these reviewed by someone qualified in Malaysian law before relying on them.
 // The BM text is a translation; the notice at the top says the English one prevails.
 
-const sections = (t: T): LegalSection[] => {
-  const loading = <p>{t("Loading…", "Memuatkan…")}</p>;
+interface Data {
+  settings: Settings;
+  business: Business;
+  restricted: Awaited<ReturnType<typeof getRestrictedKeywords>>;
+}
+
+const sections = (t: T, { settings: s, business, restricted }: Data): LegalSection[] => {
   return [
     {
       id: "about",
@@ -37,9 +49,7 @@ const sections = (t: T): LegalSection[] => {
               "Terma ini terpakai setiap kali anda menggunakan HaloHaul atau membuat pesanan dengan kami. Dengan membuat akaun atau membuat pesanan, anda bersetuju dengannya. HaloHaul dikendalikan oleh:",
             )}
           </p>
-          <Suspense fallback={loading}>
-            <BusinessDetails />
-          </Suspense>
+          <BusinessCard business={business} />
           <p>
             {t(
               "You need to be 18 or over to order, or have a parent or guardian's permission. How we handle your personal data is explained in our",
@@ -147,9 +157,7 @@ const sections = (t: T): LegalSection[] => {
       id: "quotes",
       title: t("Quotes and prices", "Sebut harga dan harga"),
       body: (
-        <Suspense fallback={loading}>
-          <QuoteTerms />
-        </Suspense>
+        <QuoteTerms s={s} t={t} />
       ),
     },
     {
@@ -195,9 +203,7 @@ const sections = (t: T): LegalSection[] => {
       title: t("Shipping and the weigh-in", "Penghantaran dan timbangan"),
       body: (
         <>
-          <Suspense fallback={loading}>
-            <ShippingTerms />
-          </Suspense>
+          <ShippingTerms s={s} t={t} />
           <p>
             {t("Orders travel in batches with cutoff dates (see the", "Pesanan dihantar dalam batch yang ada tarikh tutup (lihat")}{" "}
             <Link href="/shipping">{t("shipping schedule", "jadual penghantaran")}</Link>
@@ -213,9 +219,7 @@ const sections = (t: T): LegalSection[] => {
       id: "pickup",
       title: t("Pickup and delivery", "Pengambilan dan penghantaran"),
       body: (
-        <Suspense fallback={loading}>
-          <PickupTerms />
-        </Suspense>
+        <PickupTerms s={s} t={t} />
       ),
     },
     {
@@ -246,68 +250,24 @@ const sections = (t: T): LegalSection[] => {
       ),
     },
     {
+      // Was three sections (cancellation, refunds, secondhand); their anchors stay for old links.
       id: "cancellation",
-      title: t("Cancellation", "Pembatalan"),
+      title: t("Cancellation, refunds and returns", "Pembatalan, bayaran balik dan pemulangan"),
       body: (
-        <ul>
-          <li>{t("You can cancel free of charge before you pay.", "Anda boleh membatalkan secara percuma sebelum anda bayar.")}</li>
-          <li>
+        <>
+          <span id="refunds" className="block scroll-mt-28" />
+          <span id="secondhand" className="block scroll-mt-28" />
+          <p>
             {t(
-              "After paying, you can still cancel until we buy the item from the seller (or, for a custom-made order, place it with the maker), and you get a full refund.",
-              "Selepas bayar, anda masih boleh membatalkan sehingga kami beli barang daripada penjual (atau, bagi tempahan khas, membuat pesanan dengan pembuat), dan anda akan mendapat bayaran balik penuh.",
+              "In short: you can cancel free of charge before you pay, and for a full refund after paying until we buy the item. Money we owe you goes to your HaloHaul balance, or back to how you paid if you ask. Secondhand and custom-made items can't be returned for a change of mind.",
+              "Ringkasnya: anda boleh membatalkan secara percuma sebelum anda bayar, dan dengan bayaran balik penuh selepas bayar sehingga kami beli barang itu. Wang yang kami terhutang kepada anda dimasukkan ke akaun HaloHaul anda, atau dipulangkan mengikut cara anda bayar jika anda minta. Barang terpakai dan tempahan khas tidak boleh dipulangkan kerana anda berubah fikiran.",
             )}
-          </li>
-          <li>
-            {t(
-              "Once we've bought the item, the order can't be cancelled through the site. Contact us and we'll see what the seller allows.",
-              "Selepas kami beli barang itu, pesanan tidak boleh dibatalkan melalui laman web. Hubungi kami dan kami akan lihat apa yang penjual benarkan.",
-            )}
-          </li>
-          <li>
-            {t(
-              "Photo search and consultation fees cover work already done and aren't refunded.",
-              "Caj cari guna gambar dan konsultasi meliputi kerja yang telah dibuat dan tidak dipulangkan.",
-            )}
-          </li>
-        </ul>
-      ),
-    },
-    {
-      id: "refunds",
-      title: t("Refunds and credit", "Bayaran balik dan kredit"),
-      body: (
-        <ul>
-          <li>
-            {t(
-              "Money we owe you (a shipping difference, a cancelled order, an item the seller couldn't supply) goes to your HaloHaul balance and is used on your next order.",
-              "Wang yang kami terhutang kepada anda (beza caj penghantaran, pesanan yang dibatalkan, barang yang penjual tidak dapat bekalkan) dimasukkan ke akaun HaloHaul anda dan digunakan untuk pesanan seterusnya.",
-            )}
-          </li>
-          <li>
-            {t(
-              "Prefer it back? Ask us: a card payment is refunded to the same card, and a DuitNow payment to the account you paid from.",
-              "Mahu wang dipulangkan? Beritahu kami: bayaran kad dipulangkan ke kad yang sama, dan bayaran DuitNow ke akaun yang anda guna untuk bayar.",
-            )}
-          </li>
-          <li>
-            {t(
-              "Fees for work already done (searches, consultations, buying an item you then cancel) aren't refundable unless the problem was ours.",
-              "Caj bagi kerja yang telah dibuat (carian, konsultasi, pembelian barang yang kemudiannya anda batalkan) tidak dipulangkan kecuali masalah itu berpunca daripada kami.",
-            )}
-          </li>
-        </ul>
-      ),
-    },
-    {
-      id: "secondhand",
-      title: t("Secondhand items", "Barang terpakai"),
-      body: (
-        <p>
-          {t(
-            "Secondhand items (for example from Xianyu) are sold as described by the seller. Condition can differ from the photos and they usually can't be returned. Only choose secondhand if you're comfortable with that.",
-            "Barang terpakai (contohnya dari Xianyu) dijual seperti yang diterangkan oleh penjual. Keadaannya mungkin berbeza daripada gambar dan biasanya tidak boleh dipulangkan. Pilih barang terpakai hanya jika anda selesa dengan perkara itu.",
-          )}
-        </p>
+          </p>
+          <p>
+            {t("The full rules are in our", "Peraturan penuh ada dalam")} <Link href="/refund-policy">{t("Refund Policy", "Polisi Bayaran Balik")}</Link>
+            {t(", which forms part of these terms.", " kami, yang menjadi sebahagian daripada terma ini.")}
+          </p>
+        </>
       ),
     },
     {
@@ -321,9 +281,7 @@ const sections = (t: T): LegalSection[] => {
               "Sesetengah barang tidak boleh dihantar melalui udara, perlukan laluan penghantaran khas, atau langsung tidak boleh diimport. Kami semak setiap pesanan sebelum memberi sebut harga dan mungkin menolak atau menukar laluannya. Kami tidak membeli barang tiruan atau apa-apa yang menyalahi undang-undang untuk diimport ke Malaysia. Yang ditanda buat masa ini:",
             )}
           </p>
-          <Suspense fallback={loading}>
-            <RestrictedList />
-          </Suspense>
+          <RestrictedList items={restricted} t={t} />
         </>
       ),
     },
@@ -382,9 +340,11 @@ const sections = (t: T): LegalSection[] => {
           </p>
           <p>
             {t(
-              "Questions or complaints: contact us using the details in section 1. We aim to reply within 3 working days.",
-              "Soalan atau aduan: hubungi kami menggunakan butiran dalam bahagian 1. Kami cuba membalas dalam masa 3 hari bekerja.",
-            )}
+              "Questions or complaints: contact us using the details in section 1 or on our",
+              "Soalan atau aduan: hubungi kami menggunakan butiran dalam bahagian 1 atau di halaman",
+            )}{" "}
+            <Link href="/contact">{t("Contact page", "Hubungi Kami")}</Link>
+            {t(". We aim to reply within 3 working days.", ". Kami cuba membalas dalam masa 3 hari bekerja.")}
           </p>
         </>
       ),
@@ -393,17 +353,20 @@ const sections = (t: T): LegalSection[] => {
 };
 
 export default async function TermsPage() {
-  const t = await getT();
+  await connection();
+  const db = getDb();
+  const [t, settings, restricted] = await Promise.all([getT(), getSettings(db), getRestrictedKeywords(db)]);
+  const data: Data = { settings, business: businessOf(settings.store), restricted };
   return (
     <LegalPage
       title={t("Terms & Conditions", "Terma & Syarat")}
       lede={t("The plain-language terms for ordering through HaloHaul.", "Terma dalam bahasa mudah untuk membuat pesanan melalui HaloHaul.")}
-      updated={t("4 December 2026", "4 Disember 2026")}
+      updated={t("9 December 2026", "9 Disember 2026")}
       notice={t(
         null,
         "Ini terjemahan Bahasa Melayu bagi terma kami. Jika terdapat sebarang perbezaan antara versi Bahasa Inggeris dan Bahasa Melayu, versi Bahasa Inggeris akan diguna pakai.",
       )}
-      sections={sections(t)}
+      sections={sections(t, data)}
     >
       {/* Old links pointed at /terms#privacy. */}
       <section id="privacy" className="scroll-mt-28 rounded-2xl border border-white/10 bg-white/3 p-5">
@@ -417,14 +380,7 @@ export default async function TermsPage() {
   );
 }
 
-const loadSettings = async () => {
-  await connection();
-  const [settings, t] = await Promise.all([getSettings(getDb()), getT()]);
-  return { s: settings, t };
-};
-
-async function QuoteTerms() {
-  const { s, t } = await loadSettings();
+function QuoteTerms({ s, t }: { s: Settings; t: T }) {
   const days = s.quote.validDays;
   return (
     <ul>
@@ -450,8 +406,7 @@ async function QuoteTerms() {
   );
 }
 
-async function ShippingTerms() {
-  const { s, t } = await loadSettings();
+function ShippingTerms({ s, t }: { s: Settings; t: T }) {
   return (
     <ul>
       <li>
@@ -477,8 +432,7 @@ async function ShippingTerms() {
   );
 }
 
-async function PickupTerms() {
-  const { s, t } = await loadSettings();
+function PickupTerms({ s, t }: { s: Settings; t: T }) {
   return (
     <ul>
       <li>
@@ -501,9 +455,7 @@ async function PickupTerms() {
   );
 }
 
-async function RestrictedList() {
-  await connection();
-  const [items, t] = await Promise.all([getRestrictedKeywords(getDb()), getT()]);
+function RestrictedList({ items, t }: { items: Data["restricted"]; t: T }) {
   if (items.length === 0) return <p>{t("No items are flagged right now.", "Tiada barang yang ditanda buat masa ini.")}</p>;
   // Keywords that share a note (e.g. English and Chinese spellings) are listed once.
   const seen = new Set<string>();

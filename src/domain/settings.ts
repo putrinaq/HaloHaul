@@ -134,9 +134,29 @@ export const settingsSchema = z.object({
     .prefault({}),
   store: z
     .object({
-      businessName: z.string().max(120).default("HaloHaul"),
-      /** Shown on receipts: registration, address, contact. */
-      businessDetails: z.string().max(1000).default(""),
+      // Who runs the site, shown in the footer, on /contact, /refund-policy and
+      // in the terms and privacy policy. Empty fields are left out.
+      /** The name the site trades as, e.g. "Halo Haul". */
+      businessName: z.string().trim().max(120).default("HaloHaul"),
+      /** As registered with SSM, e.g. "HALO HAUL SOLUTIONS". */
+      registeredName: z.string().trim().max(120).default(""),
+      /** SSM registration number, e.g. "202603316299 (TR0354258-K)". */
+      registrationNo: z.string().trim().max(60).default(""),
+      /** Business address, one line per line. Public: not a home address you'd rather keep private. */
+      address: z.string().trim().max(400).default(""),
+      email: z
+        .string()
+        .trim()
+        .max(254)
+        .refine((v) => v === "" || z.email().safeParse(v).success, "Enter a valid email address")
+        .default(""),
+      /** WhatsApp / phone number as people should dial it, e.g. "012-345 6789". */
+      phone: z
+        .string()
+        .trim()
+        .max(30)
+        .refine((v) => v === "" || /^\+?[\d\s\-()]{7,25}$/.test(v), "Enter a phone number: digits, spaces, + and - only")
+        .default(""),
       /** R2 key of the DuitNow QR image students scan to pay. */
       duitnowQrKey: z.string().max(300).nullable().default(null),
       /** Shown under the QR, e.g. the account name to expect. */
