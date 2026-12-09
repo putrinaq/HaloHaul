@@ -1,8 +1,62 @@
 // Looping "how to measure" drawings, one per measurement in the library. Plain
-// SVG animated by CSS (globals.css, `.ma-*`): a tape draws on, its ends tick in,
-// then it fades and starts again. With reduced motion it's a still picture.
+// SVG: the tape lines are drawn on by CSS (globals.css, `.ma-*`), and the tape's
+// end rides along them with SMIL <animateMotion>, on the same 4-second loop and
+// easing. Tapes that go round the body pass behind it first (dashed and dim),
+// then come round the front. With reduced motion it's a still picture.
 
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
+
+const LOOP = "4s";
+/** CSS's --ease-out-quart, for SMIL. */
+const EASE_OUT = "0.25 1 0.5 1";
+const LINEAR = "0 0 1 1";
+
+/**
+ * The tape's end, travelling along `path`. `at` is when it sets off and
+ * arrives (fractions of the loop), matching the CSS that draws the line.
+ */
+function TapeEnd({ path, at: [start, end], behindUntil }: { path: string; at: [number, number]; behindUntil?: number }) {
+  // Behind the body it's dimmer, then it comes round to the front.
+  const mid = behindUntil ?? start;
+  const opacity = behindUntil
+    ? { values: "0;0;0.4;0.4;1;1;0", keyTimes: `0;${start - 0.01};${start};${mid};${mid + 0.01};0.85;1` }
+    : { values: "0;0;1;1;0", keyTimes: `0;${start - 0.01};${start};0.85;1` };
+  const motion = behindUntil
+    ? { keyPoints: "0;0;0.5;1;1", keyTimes: `0;${start};${mid};${end};1`, keySplines: `${LINEAR};${LINEAR};${EASE_OUT};${LINEAR}` }
+    : { keyPoints: "0;0;1;1", keyTimes: `0;${start};${end};1`, keySplines: `${LINEAR};${EASE_OUT};${LINEAR}` };
+  return (
+    <rect className="ma-tab" x="-2.5" y="-6" width="5" height="12" rx="1.5" fill="currentColor" stroke="#0a0a0a" strokeWidth="1" opacity="0">
+      <animateMotion path={path} dur={LOOP} repeatCount="indefinite" rotate="auto" calcMode="spline" {...motion} />
+      <animate attributeName="opacity" dur={LOOP} repeatCount="indefinite" {...opacity} />
+    </rect>
+  );
+}
+
+/**
+ * A tape all the way round, on an ellipse: from `a` over the far side to `b`
+ * (dashed, behind the body), then back round the near side to `a`.
+ */
+function Loop({ cx, cy, rx, ry, vertical = false }: { cx: number; cy: number; rx: number; ry: number; vertical?: boolean }) {
+  const mask = `ma-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const [a, b] = vertical ? [`${cx} ${cy - ry}`, `${cx} ${cy + ry}`] : [`${cx - rx} ${cy}`, `${cx + rx} ${cy}`];
+  const back = `M${a}A${rx} ${ry} 0 0 1 ${b}`;
+  const front = `M${b}A${rx} ${ry} 0 0 1 ${a}`;
+  return (
+    <g className="ma-out">
+      <mask id={mask} maskUnits="userSpaceOnUse">
+        <path className="ma-back" pathLength={1} d={back} fill="none" stroke="white" strokeWidth="8" />
+      </mask>
+      <path mask={`url(#${mask})`} d={back} fill="none" stroke="currentColor" strokeOpacity="0.5" strokeWidth="2" strokeDasharray="3 4" />
+      <path className="ma-front" pathLength={1} d={front} fill="none" stroke="currentColor" strokeWidth={vertical ? 5 : 3} strokeLinecap="round" />
+      <TapeEnd path={`${back}A${rx} ${ry} 0 0 1 ${a}`} at={[0.08, 0.55]} behindUntil={0.3} />
+    </g>
+  );
+}
+
+/** Round the body at height `y`. */
+function Around({ y, rx, ry = 7 }: { y: number; rx: number; ry?: number }) {
+  return <Loop cx={120} cy={y} rx={rx} ry={ry} />;
+}
 
 /** A filled mannequin, front view. The group's opacity keeps overlaps flat. */
 function Figure() {
@@ -22,18 +76,6 @@ function Figure() {
   );
 }
 
-/** The tape around the body at height `y`: the back half faint and dashed, the front drawn on. */
-function Around({ y, rx, ry = 7 }: { y: number; rx: number; ry?: number }) {
-  const l = 120 - rx;
-  const r = 120 + rx;
-  return (
-    <>
-      <path className="ma-fade" d={`M${l} ${y}A${rx} ${ry} 0 0 1 ${r} ${y}`} fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="3 4" />
-      <path className="ma-draw" pathLength={1} d={`M${l} ${y}A${rx} ${ry} 0 0 0 ${r} ${y}`} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-    </>
-  );
-}
-
 /** A straight tape from one point to another, with a tick at each end. */
 function Tape({ from, to, late = false }: { from: [number, number]; to: [number, number]; late?: boolean }) {
   const [x1, y1] = from;
@@ -43,10 +85,12 @@ function Tape({ from, to, late = false }: { from: [number, number]; to: [number,
   const nx = (-(y2 - y1) / len) * 6;
   const ny = ((x2 - x1) / len) * 6;
   const tick = (x: number, y: number) => `M${x - nx} ${y - ny}L${x + nx} ${y + ny}`;
+  const line = `M${x1} ${y1}L${x2} ${y2}`;
   return (
-    <g stroke="currentColor" strokeLinecap="round" fill="none">
-      <path className={late ? "ma-draw-late" : "ma-draw"} pathLength={1} d={`M${x1} ${y1}L${x2} ${y2}`} strokeWidth="3" />
+    <g className="ma-out" stroke="currentColor" strokeLinecap="round" fill="none">
+      <path className={late ? "ma-draw-late" : "ma-draw"} pathLength={1} d={line} strokeWidth="3" />
       <path className={late ? "ma-pop-late" : "ma-pop"} d={`${tick(x1, y1)}${tick(x2, y2)}`} strokeWidth="2" />
+      <TapeEnd path={line} at={late ? [0.45, 0.75] : [0.08, 0.45]} />
     </g>
   );
 }
@@ -78,7 +122,9 @@ export const MEASURE_ART: Readonly<Record<string, () => ReactNode>> = {
     <Frame label="Measuring height from the floor to the top of the head">
       <path d="M40 231H210" stroke="white" strokeOpacity="0.3" strokeWidth="2" />
       <Figure />
-      <path className="ma-pop" d="M104 17H196" stroke="currentColor" strokeWidth="2" strokeDasharray="4 4" />
+      <g className="ma-out">
+        <path className="ma-pop" d="M104 17H196" stroke="currentColor" strokeWidth="2" strokeDasharray="4 4" />
+      </g>
       <Tape from={[188, 231]} to={[188, 17]} />
     </Frame>
   ),
@@ -104,7 +150,9 @@ export const MEASURE_ART: Readonly<Record<string, () => ReactNode>> = {
         <circle cx="173" cy="139" r="4.5" />
         <circle cx="163" cy="146" r="4" />
       </g>
-      <path className="ma-pop" d="M201 92V116" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+      <g className="ma-out">
+        <path className="ma-pop" d="M201 92V116" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+      </g>
       <Tape from={[47, 164]} to={[201, 164]} late />
     </Frame>
   ),
@@ -113,8 +161,7 @@ export const MEASURE_ART: Readonly<Record<string, () => ReactNode>> = {
     <Frame label="A paper strip wrapped around the finger, then laid along a ruler">
       <path d="M20 78H136C158 78 170 90 170 100C170 110 158 122 136 122H20Z" fill="white" opacity="0.16" />
       <path d="M146 84C160 86 164 94 164 100C164 106 160 114 146 116" fill="none" stroke="white" strokeOpacity="0.3" strokeWidth="2" />
-      <path className="ma-fade" d="M100 78A8 22 0 0 1 100 122" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="3 4" />
-      <path className="ma-draw" pathLength={1} d="M100 78A8 22 0 0 0 100 122" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+      <Loop cx={100} cy={100} rx={8} ry={22} vertical />
       <path d="M40 176H200" stroke="white" strokeOpacity="0.3" strokeWidth="2" />
       <Ticks x1={40} x2={200} y={176} />
       <Tape from={[48, 166]} to={[168, 166]} late />
