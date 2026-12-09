@@ -6,6 +6,7 @@ import {
   DESIGN_MAX_BYTES,
   finalizeUpload,
   isOwnPhotoKey,
+  limiter,
   ownPhotoUrl,
   printKey,
   processImage,
@@ -166,5 +167,27 @@ describe("design uploads (custom-made orders)", () => {
     const store = new MemoryStore();
     await expect(createUploadUrl(store, ALICE, { contentType: "image/png", size: UPLOAD_MAX_BYTES + 1, purpose: "design" })).resolves.toBeTruthy();
     await expect(createUploadUrl(store, ALICE, { contentType: "image/png", size: DESIGN_MAX_BYTES + 1, purpose: "design" })).rejects.toThrow(/25 MB/);
+  });
+});
+
+describe("limiter", () => {
+  it("runs at most N tasks at once, in arrival order, and keeps going after a failure", async () => {
+    const gate = limiter(2);
+    let active = 0;
+    let peak = 0;
+    const order: number[] = [];
+    const task = (i: number) => async () => {
+      active++;
+      peak = Math.max(peak, active);
+      await new Promise((r) => setTimeout(r, 5));
+      order.push(i);
+      active--;
+      if (i === 1) throw new Error("bad image");
+      return i;
+    };
+    const results = await Promise.allSettled([0, 1, 2, 3, 4, 5].map((i) => gate.run(task(i))));
+    expect(peak).toBe(2);
+    expect(order).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(results.map((r) => r.status)).toEqual(["fulfilled", "rejected", "fulfilled", "fulfilled", "fulfilled", "fulfilled"]);
   });
 });

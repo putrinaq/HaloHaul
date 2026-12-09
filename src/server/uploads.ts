@@ -152,18 +152,44 @@ export async function finalizeUpload(
     throw new UploadError(tooBig(purpose));
   }
 
-  const bytes = await store.get(incomingKey);
-  if (!bytes) throw new UploadError("Upload not found. Try again.", 404);
-
   try {
-    const { full, thumb } = await processImage(bytes, qualityFor(purpose));
-    const admin = (ADMIN_UPLOAD_PURPOSES as readonly string[]).includes(purpose);
-    const key = admin ? `admin/${purpose}/${randomUUID()}.webp` : `photos/${userId}/${randomUUID()}.webp`;
-    await store.put(key, full, "image/webp");
-    await store.put(thumbKey(key), thumb, "image/webp");
-    if (purpose === "design") await store.put(printKey(key), await printCopy(bytes), "image/png");
-    return { key };
+    return await processing.run(async () => {
+      const bytes = await store.get(incomingKey);
+      if (!bytes) throw new UploadError("Upload not found. Try again.", 404);
+      const { full, thumb } = await processImage(bytes, qualityFor(purpose));
+      const admin = (ADMIN_UPLOAD_PURPOSES as readonly string[]).includes(purpose);
+      const key = admin ? `admin/${purpose}/${randomUUID()}.webp` : `photos/${userId}/${randomUUID()}.webp`;
+      await store.put(key, full, "image/webp");
+      await store.put(thumbKey(key), thumb, "image/webp");
+      if (purpose === "design") await store.put(printKey(key), await printCopy(bytes), "image/png");
+      return { key };
+    });
   } finally {
     await store.delete(incomingKey);
   }
 }
+
+/**
+ * Runs at most `max` tasks at once; the rest wait their turn, first come first
+ * served. A 40 MP image takes ~160 MB to decode, so on a 1 GB server a batch
+ * of uploads must not all be held and decoded together.
+ */
+export function limiter(max: number) {
+  let active = 0;
+  const waiting: (() => void)[] = [];
+  return {
+    async run<T>(task: () => Promise<T>): Promise<T> {
+      if (active >= max) await new Promise<void>((resolve) => waiting.push(resolve));
+      else active++;
+      try {
+        return await task();
+      } finally {
+        const next = waiting.shift();
+        if (next) next();
+        else active--;
+      }
+    },
+  };
+}
+
+const processing = limiter(2);

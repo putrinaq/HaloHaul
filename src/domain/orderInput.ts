@@ -24,6 +24,8 @@ export const DEFAULT_OPTION_ERROR = "Tell us the colour, size or version (write 
 // the form's field paths, e.g. "productUrl", "details.chest_cm", "contact.phone".
 
 export const MAX_REFERENCE_PHOTOS = 6;
+/** A custom-made order's designs: front, back, every sticker in a set... */
+export const MAX_DESIGN_IMAGES = 30;
 /** Most items; for more, the student leaves a remark and we quote in bulk. */
 export const MAX_QUANTITY = 99;
 /** Custom-made goods (stickers, cards, badges) are ordered by the hundred. */
@@ -54,7 +56,8 @@ export const orderFormSchema = z.object({
   remarks: z.string().trim().max(2000, "Keep remarks under 2,000 characters").default(""),
   referencePhotoKeys: z
     .array(z.string().max(300))
-    .max(MAX_REFERENCE_PHOTOS, `Up to ${MAX_REFERENCE_PHOTOS} photos`)
+    // The most any order takes; all but custom-made are held to fewer below.
+    .max(MAX_DESIGN_IMAGES, `Up to ${MAX_DESIGN_IMAGES} photos`)
     .default([]),
   saveMeasurements: z.boolean().default(true),
   contact: z.object({
@@ -173,6 +176,9 @@ export function validateOrderInput(raw: unknown, catalog: Catalog): OrderValidat
   // ---- what we're searching from ----------------------------------------
   if (pathType === "reverse_search" && (v.referencePhotoKeys ?? []).length === 0 && !productUrl) {
     add("referencePhotoKeys", "Add at least one photo or screenshot of the item");
+  }
+  if (pathType !== "custom" && (v.referencePhotoKeys ?? []).length > MAX_REFERENCE_PHOTOS) {
+    add("referencePhotoKeys", `Up to ${MAX_REFERENCE_PHOTOS} photos`);
   }
   if (pathType === "custom" && (v.referencePhotoKeys ?? []).length === 0) {
     add("referencePhotoKeys", "Upload your design: the image the maker should print or copy");

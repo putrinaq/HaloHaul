@@ -190,6 +190,14 @@ describe("custom-made orders", () => {
     expect(r.ok ? null : r.fieldErrors.referencePhotoKeys).toMatch(/Upload your design/);
   });
 
+  it("takes up to 30 designs, where other orders take 6 photos", () => {
+    const keys = (n: number) => Array.from({ length: n }, () => PHOTO);
+    expect(validateOrderInput({ ...custom, referencePhotoKeys: keys(30) }, catalog).ok).toBe(true);
+    const r = validateOrderInput({ ...custom, referencePhotoKeys: keys(31) }, catalog);
+    expect(r.ok ? "" : r.fieldErrors.referencePhotoKeys).toMatch(/Up to 30/);
+    expect(errors({ referencePhotoKeys: keys(7) }).referencePhotoKeys).toMatch(/Up to 6/);
+  });
+
   it("keeps custom products and other categories apart", () => {
     const linkOrder = validateOrderInput({ ...valid, category: "custom_stickers", details: custom.details }, catalog);
     expect(linkOrder.ok ? null : linkOrder.fieldErrors.category).toMatch(/Custom-made/);

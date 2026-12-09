@@ -36,6 +36,7 @@ import {
   DEFAULT_OPTION_LABEL,
   MAX_CUSTOM_QUANTITY,
   MAX_QUANTITY,
+  MAX_DESIGN_IMAGES,
   MAX_REFERENCE_PHOTOS,
   validateOrderInput,
   type OrderFormInput,
@@ -544,7 +545,7 @@ export function OrderForm(props: OrderFormProps) {
                 purpose={custom ? "design" : "reference"}
                 value={photos ?? []}
                 onChange={(keys) => setValue("referencePhotoKeys", keys, { shouldValidate: true })}
-                max={MAX_REFERENCE_PHOTOS}
+                max={custom ? MAX_DESIGN_IMAGES : MAX_REFERENCE_PHOTOS}
                 enabled={uploadsEnabled}
                 invalid={Boolean(err("referencePhotoKeys"))}
               />

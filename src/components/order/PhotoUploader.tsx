@@ -1,7 +1,7 @@
 "use client";
 
 import { ImagePlus, Loader2, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale } from "@/i18n/client";
 import { translator } from "@/i18n/locale";
 import { trMessage } from "@/i18n/messages";
@@ -37,15 +37,15 @@ export function PhotoUploader({
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  // The list as it is now: uploads finish later, after removals or another batch.
+  const latest = useRef(value);
+  useEffect(() => {
+    latest.current = value;
+  }, [value]);
   const room = max - value.length - busy;
-  const { ref, dragging, dropProps } = useImageDrop((files) => void onFiles(files), enabled && room > 0);
-
-  if (!enabled) {
-    return (
-      <p className="rounded-lg border border-dashed border-white/20 p-4 text-sm text-muted-foreground">
-        Photo uploads aren&apos;t available right now — describe the item in the remarks instead, or paste a link.
-      </p>
-    );
+  function update(keys: string[]) {
+    latest.current = keys;
+    onChange(keys);
   }
 
   async function onFiles(files: File[]) {
@@ -55,10 +55,23 @@ export function PhotoUploader({
     const chosen = images.slice(0, Math.max(0, room));
     if (images.length > chosen.length) setError(`Up to ${max} photos.`);
     setBusy((n) => n + chosen.length);
-    // In parallel; the photos keep the order they were picked in.
-    const results = await Promise.allSettled(
-      chosen.map((file) => uploadImage(file, "/api/uploads", { purpose }).finally(() => setBusy((n) => n - 1))),
-    );
+    // A few at a time (a design batch can be 30 big files); the photos keep
+    // the order they were picked in.
+    const results: PromiseSettledResult<{ key: string; previewUrl: string }>[] = [];
+    let next = 0;
+    async function worker() {
+      while (next < chosen.length) {
+        const i = next++;
+        try {
+          results[i] = { status: "fulfilled", value: await uploadImage(chosen[i], "/api/uploads", { purpose }) };
+        } catch (reason) {
+          results[i] = { status: "rejected", reason };
+        } finally {
+          setBusy((n) => n - 1);
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(3, chosen.length) }, worker));
     const added: string[] = [];
     for (const r of results) {
       if (r.status === "fulfilled") {
@@ -68,8 +81,18 @@ export function PhotoUploader({
         setError(r.reason instanceof Error ? r.reason.message : "Upload failed");
       }
     }
-    if (added.length) onChange([...value, ...added]);
+    if (added.length) update([...latest.current, ...added]);
     if (input.current) input.current.value = "";
+  }
+
+  const { ref, dragging, dropProps } = useImageDrop((files) => void onFiles(files), enabled && room > 0);
+
+  if (!enabled) {
+    return (
+      <p className="rounded-lg border border-dashed border-white/20 p-4 text-sm text-muted-foreground">
+        Photo uploads aren&apos;t available right now — describe the item in the remarks instead, or paste a link.
+      </p>
+    );
   }
 
   return (
@@ -87,11 +110,11 @@ export function PhotoUploader({
             ) : null}
             <button
               type="button"
-              onClick={() => onChange(value.filter((k) => k !== key))}
+              onClick={() => update(value.filter((k) => k !== key))}
               aria-label={t("Remove photo", "Buang gambar")}
-              className="absolute top-1 right-1 grid size-6 place-items-center rounded-full bg-black/70"
+              className="absolute top-1 right-1 grid size-7 place-items-center rounded-full bg-black/70 transition-colors hover:bg-black"
             >
-              <X className="size-3.5" />
+              <X className="size-4" />
             </button>
           </div>
         ))}
@@ -117,6 +140,14 @@ export function PhotoUploader({
           </button>
         ) : null}
       </div>
+      {value.length > 1 ? (
+        <p className="flex items-center gap-3 text-xs text-muted-foreground">
+          {t(`${value.length} of ${max}`, `${value.length} daripada ${max}`)}
+          <button type="button" onClick={() => update([])} className="underline underline-offset-2 hover:text-foreground">
+            {t("Remove all", "Buang semua")}
+          </button>
+        </p>
+      ) : null}
       <input
         ref={input}
         type="file"

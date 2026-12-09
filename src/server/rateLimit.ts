@@ -38,8 +38,9 @@ export const LIMITS = {
   // Room for a full cart (MAX_SUBMIT_AT_ONCE) in one go.
   orderSubmit: { limit: 10, windowMs: 10 * 60_000 },
   draftSave: { limit: 60, windowMs: 60_000 },
-  uploadPresign: { limit: 30, windowMs: 10 * 60_000 },
-  uploadFinalize: { limit: 30, windowMs: 10 * 60_000 },
+  // Room for a custom order's 30 designs plus a few retries and swaps.
+  uploadPresign: { limit: 60, windowMs: 10 * 60_000 },
+  uploadFinalize: { limit: 60, windowMs: 10 * 60_000 },
   profileUpdate: { limit: 20, windowMs: 10 * 60_000 },
   /** Public read APIs (categories, help pictures), per client IP. */
   publicApi: { limit: 240, windowMs: 60_000 },
