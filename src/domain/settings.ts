@@ -142,6 +142,8 @@ export const settingsSchema = z.object({
       registeredName: z.string().trim().max(120).default(""),
       /** SSM registration number, e.g. "202603316299 (TR0354258-K)". */
       registrationNo: z.string().trim().max(60).default(""),
+      /** Who to ask for, e.g. "Putri". */
+      contactName: z.string().trim().max(80).default(""),
       /** Business address, one line per line. Public: not a home address you'd rather keep private. */
       address: z.string().trim().max(400).default(""),
       email: z

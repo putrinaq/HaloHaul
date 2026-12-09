@@ -11,6 +11,7 @@ describe("businessOf", () => {
         businessName: "Halo Haul",
         registeredName: "HALO HAUL SOLUTIONS",
         registrationNo: "202603316299 (TR0354258-K)",
+        contactName: "Putri",
         address: "  No. 1, Jalan Contoh\n\n43000 Kajang, Selangor ",
         email: "hello@example.com",
         phone: "012-345 6789",
@@ -20,6 +21,7 @@ describe("businessOf", () => {
       name: "Halo Haul",
       registeredName: "HALO HAUL SOLUTIONS",
       registrationNo: "202603316299 (TR0354258-K)",
+      contactName: "Putri",
       addressLines: ["No. 1, Jalan Contoh", "43000 Kajang, Selangor"],
       email: "hello@example.com",
       phone: "012-345 6789",
@@ -30,7 +32,7 @@ describe("businessOf", () => {
 
   it("leaves out what isn't set", () => {
     const b = businessOf(store({}));
-    expect(b).toMatchObject({ name: "HaloHaul", registeredName: null, registrationNo: null, addressLines: [], email: null, phone: null, whatsappUrl: null, telUrl: null });
+    expect(b).toMatchObject({ name: "HaloHaul", registeredName: null, registrationNo: null, contactName: null, addressLines: [], email: null, phone: null, whatsappUrl: null, telUrl: null });
   });
 
   it("doesn't repeat the registered name when it's the trading name", () => {

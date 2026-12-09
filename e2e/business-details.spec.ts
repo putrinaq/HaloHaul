@@ -14,6 +14,7 @@ const DETAILS = {
   address: "No. 1, Jalan Ujian\n43000 Kajang, Selangor",
   email: "hello@halohaul.example",
   phone: "012-345 6789",
+  contact: "Putri",
 };
 
 test.describe("as an admin", () => {
@@ -27,6 +28,7 @@ test.describe("as an admin", () => {
     await page.getByLabel("Business address").fill(DETAILS.address);
     await page.getByLabel("Contact email").fill("not an email");
     await page.getByLabel("WhatsApp / phone").fill(DETAILS.phone);
+    await page.getByLabel("Contact person").fill(DETAILS.contact);
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Enter a valid email address")).toBeVisible();
     await page.getByLabel("Contact email").fill(DETAILS.email);
@@ -43,7 +45,7 @@ test.describe("without JavaScript", () => {
       await page.goto(p);
       await expect(page.getByText(/Loading…|Memuatkan…/)).toHaveCount(0);
       const footer = page.locator("footer");
-      for (const text of [DETAILS.registered, DETAILS.ssm, "43000 Kajang, Selangor", DETAILS.email, DETAILS.phone]) {
+      for (const text of [DETAILS.registered, DETAILS.ssm, "43000 Kajang, Selangor", DETAILS.email, DETAILS.phone, DETAILS.contact]) {
         await expect(footer.getByText(text, { exact: false }).first()).toBeVisible();
       }
       await expect(footer.getByRole("link", { name: /Refund policy|Polisi bayaran balik/ })).toHaveAttribute("href", /refund-policy$/);

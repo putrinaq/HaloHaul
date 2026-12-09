@@ -266,6 +266,9 @@ export function StoreForm({ settings, qr }: { settings: Settings; qr: UploadedIm
       <Field label="Business address" htmlFor={`${id}-ad`} hint="Public. One line per line of the address.">
         <textarea id={`${id}-ad`} rows={3} value={v.address} onChange={(e) => setV({ ...v, address: e.target.value })} className="admin-input" />
       </Field>
+      <Field label="Contact person" htmlFor={`${id}-cn`} hint="Who to ask for, e.g. Putri.">
+        <input id={`${id}-cn`} value={v.contactName} onChange={(e) => setV({ ...v, contactName: e.target.value })} className="admin-input" />
+      </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Contact email" htmlFor={`${id}-em`}>
           <input id={`${id}-em`} type="email" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} className="admin-input" />

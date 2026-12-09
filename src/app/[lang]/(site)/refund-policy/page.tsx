@@ -37,12 +37,6 @@ const sections = (t: T, business: Business): LegalSection[] => [
         </li>
         <li>
           {t(
-            "Wrong, faulty, lost or damaged items: we take it up with the seller or forwarder and pass on what we recover.",
-            "Barang salah, rosak, hilang atau rosak semasa penghantaran: kami uruskan dengan penjual atau forwarder dan serahkan kepada anda apa yang kami dapat kembali.",
-          )}
-        </li>
-        <li>
-          {t(
             "Refunds go to your HaloHaul balance, or back to how you paid if you ask.",
             "Bayaran balik dimasukkan ke akaun HaloHaul anda, atau dipulangkan mengikut cara anda bayar jika anda minta.",
           )}

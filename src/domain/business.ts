@@ -8,6 +8,8 @@ export interface Business {
   /** As registered with SSM; null when it's not set or is the trading name again. */
   registeredName: string | null;
   registrationNo: string | null;
+  /** Who to ask for. */
+  contactName: string | null;
   addressLines: string[];
   email: string | null;
   phone: string | null;
@@ -27,6 +29,7 @@ export function businessOf(store: Settings["store"]): Business {
     name,
     registeredName: registeredName && registeredName.toLowerCase() !== name.toLowerCase() ? registeredName : null,
     registrationNo: blank(store.registrationNo),
+    contactName: blank(store.contactName),
     addressLines: store.address
       .split("\n")
       .map((l) => l.trim())

@@ -1,4 +1,4 @@
-import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Mail, MapPin, MessageCircle, Phone, UserRound } from "lucide-react";
 import { connection } from "next/server";
 import { getDb } from "@/db/client";
 import { businessOf, type Business } from "@/domain/business";
@@ -22,7 +22,7 @@ export async function BusinessCard({ business: b }: { business: Business }) {
       <p className="font-medium text-foreground">{b.name}</p>
       <Registration business={b} className="mt-0.5 text-sm" />
       <ContactLines business={b} className="mt-3" />
-      {!b.email && !b.phone && b.addressLines.length === 0 ? (
+      {!b.email && !b.phone && !b.contactName && b.addressLines.length === 0 ? (
         <p className="mt-2 text-sm text-muted-foreground">
           {t(
             "Message us on WhatsApp from the number we contact you on about your orders.",
@@ -58,6 +58,14 @@ export async function ContactLines({ business: b, className }: { business: Busin
   const link = "link-underline tap-area text-foreground";
   return (
     <ul className={`list-none! space-y-2 pl-0! text-sm ${className ?? ""}`}>
+      {b.contactName ? (
+        <li className={row}>
+          <UserRound className={icon} aria-hidden />
+          <span className="text-muted-foreground">
+            {t("Contact:", "Hubungi:")} <span className="text-foreground">{b.contactName}</span>
+          </span>
+        </li>
+      ) : null}
       {b.addressLines.length ? (
         <li className={row}>
           <MapPin className={icon} aria-hidden />
